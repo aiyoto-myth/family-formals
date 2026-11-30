@@ -239,6 +239,7 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
   #printSheet .pc{border:2px solid #000;border-radius:8px;padding:8px 12px;margin:0 0 8px;break-inside:avoid}
   #printSheet .pc b.n{font-size:20pt}
 }
+[hidden]{display:none!important}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:20px 0 6px}
 .plan{border:1px solid var(--line, #ddd);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
 .plan.best{border-width:2px}
@@ -371,7 +372,7 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
       <div><h3>Who should call out names during family photos?</h3>
       <p>Pick one relative who knows everyone on each side and give them the printed call cards. Each card says which photo is next, who steps in, who steps out and who can leave, so the photographer does not have to read names off a list.</p></div>
       <div><h3>Is it free?</h3>
-      <p>Yes, for couples and photographers. There is no sign-up and your family list is never uploaded: it stays on your device, and the share link carries the list inside the link. (The page counts visits anonymously, and Pro checks your purchase email when you unlock.) Photographers who use it at every wedding can get Pro for their studio logo on the cards, a link for each couple and saved weddings.</p></div>
+      <p>Yes, for couples and photographers. There is no sign-up and your family list is never uploaded: it stays on your device, and the share link carries the list inside the link. (The page counts visits anonymously, and Pro checks your purchase email when you unlock.) Photographers who use it at every wedding can get Pro for their studio logo on the cards, a link for each couple and weddings saved on their device (<a href="https://samsbench.com/my/#backup">with a backup file</a>).</p></div>
     </div>
   </section>
 
@@ -423,7 +424,9 @@ var FOUNDING_OPEN = true;   // turned off when Whop no longer lists the founding
 var PACK_SIZE = 5;
 var PRO = {key:'', studio:'', logo:''};
 function loadPro(){ try{ var t = localStorage.getItem('ffp.pro'); if(t) PRO = Object.assign(PRO, JSON.parse(t)); }catch(e){} }
-function savePro(){ try{ localStorage.setItem('ffp.pro', JSON.stringify(PRO)); }catch(e){} }
+var PRO_KEPT = true;   // false: the browser refused to store it, so what is in memory is the newest
+function freshPro(){ if(PRO_KEPT) try{ var t = localStorage.getItem('ffp.pro'); if(t) PRO = Object.assign({key:'', studio:'', logo:''}, JSON.parse(t)); }catch(e){} }   // before every change: another tab may have used a pack wedding or changed the studio name
+function savePro(){ try{ localStorage.setItem('ffp.pro', JSON.stringify(PRO)); PRO_KEPT = true; }catch(e){ PRO_KEPT = false; } }
 function weddingId(){ var a = (S.a && S.a.name) || '', b = (S.b && S.b.name) || ''; try{ a = nameA(); b = nameB(); }catch(e){} return (a + '&' + b).toLowerCase().replace(/\s+/g, ' ').trim(); }
 function packLeft(){ return PACK_SIZE * Math.max(1, +PRO.packs || 1) - (PRO.used || []).length; }
 /* A pack wedding is used the first time its cards are printed or shared with Pro branding; reopening the same couple is free. */
@@ -435,6 +438,7 @@ function isPro(){
 function usePack(){
   if(PRO.kind !== 'pack5' || !PRO.key) return;
   var id = weddingId(); if(!id || id === '&') return;
+  freshPro();
   PRO.used = PRO.used || [];
   if(PRO.used.indexOf(id) < 0 && packLeft() > 0){ PRO.used.push(id); savePro(); try{ renderPro(); }catch(e){} }
 }
@@ -451,7 +455,7 @@ function buyUrl(kind){ var P = PLANS[kind || 'year'], a = affCode(); return a ? 
 /* 11-25 (attack fix #6, user approved): gift codes are checked by app-bizz-api; their fingerprints are no longer in this
    page, so they can't be cracked offline. giftAsk(h) asks the server once; GIFT keeps the old call sites working. */
 var GIFT_OK = {};
-function giftAsk(h){ return fetch('https://app-bizz-api.whop.site/api/verify', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({app:APP_KEY, gift:h})}).then(function(r){ return r.json(); }).then(function(j){ GIFT_OK[h] = !!(j && j.ok && j.valid); return GIFT_OK[h]; }, function(){ return false; }); }
+function giftAsk(h){ return fetch('https://app-bizz-api.whop.site/api/verify', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({app:APP_KEY, gift:h})}).then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); }).then(function(j){ if(!j || !j.ok) throw new Error('bad reply'); GIFT_OK[h] = !!j.valid; return GIFT_OK[h]; }); }   // rejects when the check itself failed: that is not "wrong code"
 var GIFT_SHA256 = { indexOf: function(h){ return GIFT_OK[h] ? 0 : -1; }, some: function(){ return true; }, length: 1 };
 function checkGift(code){
   var c = String(code||'').toUpperCase().replace(/\s+/g,'');
@@ -500,14 +504,22 @@ function track(name, tries){
   }catch(e){}
 }
 function getWeddings(){ try{ return JSON.parse(localStorage.getItem('ffp.weddings')||'[]'); }catch(e){ return []; } }
+/* what a wedding looks like, without the parts that change by themselves: used to see if there is anything unsaved */
+function sig(o){ return JSON.stringify([o.a||'', o.b||'', o.people||[], o.apart||[], (o.shots||[]).map(function(s){ return [s.id, s.label, s.members, !!s.a, !!s.b, !!(o.disabled||{})[s.id]]; }), o.start||'16:00', +o.per||2]); }
+function hasWork(){ return S.people.length > 0 || !!S.a.trim() || !!S.b.trim() || S.shots.some(function(s){ return s.custom; }); }
+function unsaved(){ if(!hasWork()) return false; var m = sig(S); return !getWeddings().some(function(w){ return w && w.data && sig(w.data) === m; }); }
+function coupleNow(){ return (S.a.trim() || S.b.trim()) ? nameA() + ' & ' + nameB() : 'this wedding'; }
 function setWeddings(w){ try{ localStorage.setItem('ffp.weddings', JSON.stringify(w)); return true; }catch(e){ return false; } }
 
-function blank(){ return {v:1, a:'', b:'', people:[], apart:[], shots:[], disabled:{}, known:{}, start:'16:00', per:2, seq:1, studio:''}; }
+function blank(){ return {v:1, a:'', b:'', people:[], apart:[], shots:[], disabled:{}, pick:{}, wid:'', start:'16:00', per:2, seq:1, studio:''}; }
 var S = blank();
 
 function uid(p){ S.seq = (S.seq||1) + 1; return p + S.seq.toString(36); }
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
-function load(){ try{ var t = localStorage.getItem(KEY); if(t){ var o = JSON.parse(t); if(o && o.v===1) S = Object.assign(blank(), o); } }catch(e){} }
+var SYNC = null;
+function save(){ if(SYNC && !SYNC.ok()) return; try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} if(SYNC) SYNC.saved(); }
+function load(){ try{ var t = localStorage.getItem(KEY); if(t){ var o = JSON.parse(t); if(o && o.v===1) adopt(o); } }catch(e){} }
+/* o becomes the list on screen. Lists from before 11-30 have no pick: it is read off what they show as ticked. */
+function adopt(o){ S = Object.assign(blank(), o); if(!o.pick || typeof o.pick !== 'object'){ S.pick = {}; try{ oldPicks(); }catch(e){} } }
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 function nameA(){ return S.a.trim() || 'Partner 1'; }
@@ -581,20 +593,49 @@ function splitConflicts(g){
 
 function shotKey(g){ return (g.a?'A':'') + (g.b?'B':'') + '|' + g.members.slice().sort().join(','); }
 
-function rebuild(){
-  var custom = S.shots.filter(function(s){ return s.custom; });
+/* Every suggested photo of the family as it is now; off = only an idea, unticked until someone ticks it. */
+function suggested(){
   var seen = {}, list = [];
   suggest().forEach(function(g){
     splitConflicts(g).forEach(function(h){
       var k = shotKey(h);
       if(seen[k]) return;
       seen[k] = 1;
-      var id = 'g:'+k;
-      if(h.off && !S.known[id]) S.disabled[id] = 1;
-      S.known[id] = 1;
-      list.push({id: id, label:h.label, members:h.members, a:h.a, b:h.b, split:!!h.split});
+      list.push({id: 'g:'+k, key:k, label:h.label, members:h.members, a:h.a, b:h.b, split:!!h.split, off:!!h.off});
     });
   });
+  return list;
+}
+/* The same group of people can be an idea in one family and a main photo in another (mum + gran are the whole family until a sister
+   is added). So S.pick keeps only what someone ticked (1) or unticked (0) by hand; everything else is worked out again each time. */
+function isOff(id, off){ return Object.prototype.hasOwnProperty.call(S.pick, id) ? !S.pick[id] : off; }
+/* A list saved before 11-30 only says which photos were off. Off main photos were unticked by hand, on ideas were ticked; an idea that is off needs nothing. */
+function oldPicks(){
+  var sug = {}, shown = {};
+  suggested().forEach(function(x){ sug[x.id] = x; });
+  S.shots.forEach(function(s){
+    var off = !!S.disabled[s.id]; shown[s.id] = 1;
+    if(s.custom){ if(off) S.pick[s.id] = 0; }
+    else if(sug[s.id]){ if(off !== sug[s.id].off) S.pick[s.id] = off ? 0 : 1; }
+  });
+  Object.keys(S.disabled).forEach(function(id){   // unticked, then the group fell away: still unticked if it comes back, unless it looks like an idea
+    if(shown[id] || id.indexOf('g:') !== 0) return;
+    var r = id.slice(id.indexOf('|') + 1).split(',').map(person).filter(Boolean).map(function(p){ return p.role; });
+    var par = r.filter(function(x){ return x === 'parent' || x === 'stepparent'; }).length, gp = r.filter(function(x){ return x === 'grandparent'; }).length, sib = r.filter(function(x){ return x === 'sibling'; }).length;
+    if(r.length && !((par && gp && par + gp === r.length) || sib === r.length)) S.pick[id] = 0;
+  });
+}
+
+function rebuild(){
+  var custom = S.shots.filter(function(s){ return s.custom; });
+  var seen = {}, list = [];
+  S.disabled = {};
+  suggested().forEach(function(h){
+    seen[h.key] = 1;
+    if(isOff(h.id, h.off)) S.disabled[h.id] = 1;
+    list.push({id: h.id, label:h.label, members:h.members, a:h.a, b:h.b, split:h.split});
+  });
+  custom.forEach(function(c){ if(isOff(c.id, false)) S.disabled[c.id] = 1; });
   custom.forEach(function(c){ if(!seen[shotKey(c)]){ seen[shotKey(c)] = 1; list.push(c); } });
   // keep previous order where possible
   var prev = {}; S.shots.forEach(function(s,i){ prev[s.id] = i; });
@@ -686,7 +727,7 @@ function names(list){ return list.map(pname).join(', '); }
 function b64u(bytes){ var s=''; for(var i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function unb64u(str){ str = str.replace(/-/g,'+').replace(/_/g,'/'); while(str.length%4) str+='='; var s = atob(str), b = new Uint8Array(s.length); for(var i=0;i<s.length;i++) b[i]=s.charCodeAt(i); return b; }
 function studioName(){ return (isPro() && PRO.studio) ? PRO.studio : (S.studio || ''); }
-function packState(){ return JSON.stringify({v:1,a:S.a,b:S.b,people:S.people,apart:S.apart,shots:S.shots,disabled:S.disabled,known:S.known,start:S.start,per:S.per,seq:S.seq,studio:studioName()}); }
+function packState(){ return JSON.stringify({v:1,a:S.a,b:S.b,people:S.people,apart:S.apart,shots:S.shots,disabled:S.disabled,pick:S.pick,start:S.start,per:S.per,seq:S.seq,studio:studioName()}); }
 /* Source codes (?via=) say which button a visit came from: couple = "Send to your photographer", share = "Copy share link",
    card = QR on the printed cards, print / text = the "Made with" line. GoatCounter counts the path with its query. */
 function shareLink(json, via){
@@ -880,10 +921,10 @@ function renderAll(){
 }
 
 function renderPro(){
-  var h = '';
+  var h = '', w = getWeddings();
   if(!isPro()){
     var url = buyUrl();
-    h += '<ul class="feat"><li>Your studio name and logo on the printed call cards</li><li>A link with your studio name for every couple, so they fill in their family before the day</li><li>Every wedding saved on this device, one click to switch</li><li>No QR code or free-version footer on your cards, just one small credit line under your studio name</li></ul>'
+    h += '<ul class="feat"><li>Your studio name and logo on the printed call cards</li><li>A link with your studio name for every couple, so they fill in their family before the day</li><li><span>Your weddings saved on this device, one click to switch. <a href="https://samsbench.com/my/#backup">Back them up to a file</a>.</span></li><li>No QR code or free-version footer on your cards, just one small credit line under your studio name</li></ul>'
       + '<div class="plans">' + ['year', 'pack5', 'lifetime'].filter(function(k){ return k !== 'lifetime' || FOUNDING_OPEN; }).map(function(k){ var P = PLANS[k];
           return '<div class="plan' + (k === 'year' ? ' best' : '') + '"><b>' + P.name + '</b><span class="pp">' + P.price + '</span><span class="ps">' + P.sub + '</span>'
             + '<a class="btn' + (k === 'year' ? ' primary' : '') + '" data-buy="1" data-plan="' + k + '" href="' + esc(buyUrl(k)) + '" target="_blank" rel="noopener">' + (k === 'year' ? 'Start 14 days free' : 'Get ' + P.name) + '</a></div>'; }).join('') + '</div>'
@@ -892,7 +933,6 @@ function renderPro(){
       + '<div class="row" style="margin-top:18px"><div><label for="licKey">Already bought? Enter the email you paid with, or your gift code</label><input type="text" id="licKey" autocomplete="email" spellcheck="false" placeholder="you@studio.com or GIFT-CODE"></div><div class="shrink"><button type="button" id="btnLic">Unlock Pro</button></div></div>'
       + '<p class="note" id="licNote" aria-live="polite"></p>';
   } else {
-    var w = getWeddings();
     h += '<p style="margin:0 0 14px;font-weight:600">Pro is unlocked on this device. Thank you.'
       + (PRO.kind === 'pack5' ? ' <span style="font-weight:400">5-wedding pack: ' + Math.max(0, packLeft()) + ' of 5 left.' + (packLeft() <= 0 ? ' <a href="' + esc(buyUrl('year')) + '" target="_blank" rel="noopener" data-buy="1" data-plan="year">Go unlimited, $99 a year</a> or <a href="' + esc(buyUrl('pack5')) + '" target="_blank" rel="noopener" data-buy="1" data-plan="pack5">another pack</a>.' : '') + '</span>'
          : PRO.kind === 'year' ? ' <span style="font-weight:400">Studio plan' + (PRO.until ? (PRO.trial ? ', free trial until ' : ', paid until ') + esc(String(PRO.until).slice(0, 10)) : '') + '.</span>' : '')
@@ -901,9 +941,11 @@ function renderPro(){
       + '<div><label for="logoIn">Logo for the printed cards</label><input type="file" id="logoIn" accept="image/*"></div></div>'
       + (PRO.logo ? '<p class="studio-row"><img src="'+PRO.logo+'" alt="Your logo"><button type="button" class="small" id="btnLogoDel">Remove logo</button></p>' : '')
       + '<div class="after" style="margin-top:16px"><button type="button" class="primary" id="btnClientLink">Copy a blank link for your couple</button><button type="button" id="btnSaveW">Save this wedding</button><button type="button" id="btnNewW">New wedding</button></div>'
-      + '<p class="note" id="proNote" aria-live="polite"></p>'
-      + (w.length ? '<h3 style="font:600 20px var(--display);margin:16px 0 0">Saved weddings</h3><ul class="saved">' + w.map(function(x,i){ return '<li><span class="who"><b>'+esc(x.title)+'</b> <span style="font-size:14px">saved '+esc(x.saved)+'</span></span><button type="button" class="small" data-openw="'+i+'">Open</button><button type="button" class="icon" data-delw="'+i+'" aria-label="Delete '+esc(x.title)+'">&#10005;</button></li>'; }).join('') + '</ul>' : '');
+      + '<p class="note" id="proNote" aria-live="polite"></p>';
   }
+  /* a used-up pack or an ended plan must not hide the weddings that were saved with it */
+  if(isPro() || w.length) h += (w.length ? '<h3 style="font:600 20px var(--display);margin:16px 0 0">Saved weddings</h3><ul class="saved">' + w.map(function(x,i){ return '<li><span class="who"><b>'+esc(x.title)+'</b> <span style="font-size:14px">saved '+esc(x.saved)+'</span></span><button type="button" class="small" data-openw="'+i+'">Open</button><button type="button" class="icon" data-delw="'+i+'" aria-label="Delete '+esc(x.title)+'">&#10005;</button></li>'; }).join('') + '</ul>' : '')
+    + '<p style="margin:12px 0 0;font-size:15px">Weddings are saved on this device only, and a browser can clear them. <a href="https://samsbench.com/my/#backup">Download a backup file</a> now and then.</p>';
   $('proBody').innerHTML = h;
 }
 function changed(reorder){ rebuild(); if(reorder) optimize(); save(); renderAll(); }
@@ -937,7 +979,7 @@ document.addEventListener('click', function(e){
 });
 document.addEventListener('change', function(e){
   var t = e.target;
-  if(t.dataset && t.dataset.toggle){ if(t.checked) delete S.disabled[t.dataset.toggle]; else S.disabled[t.dataset.toggle] = 1; save(); renderShots(); renderSheet(); }
+  if(t.dataset && t.dataset.toggle){ S.pick[t.dataset.toggle] = t.checked ? 1 : 0; if(t.checked) delete S.disabled[t.dataset.toggle]; else S.disabled[t.dataset.toggle] = 1; save(); renderShots(); renderSheet(); }
 });
 document.addEventListener('keydown', function(e){
   if(e.key==='Enter' && e.target.id && /^nm_[ab]$/.test(e.target.id)){ e.preventDefault(); document.querySelector('[data-add="'+e.target.id.slice(3)+'"]').click(); }
@@ -953,7 +995,7 @@ $('btnApart').addEventListener('click', function(){
   changed(true); say(pname(a)+' and '+pname(b)+' will be kept apart');
 });
 $('btnOrder').addEventListener('click', function(){ track('order-made'); optimize(); save(); renderShots(); renderSheet(); say('Photos put in the best order'); });
-$('btnRebuild').addEventListener('click', function(){ S.disabled = {}; S.known = {}; S.shots = S.shots.filter(function(s){ return s.custom; }); changed(true); say('Photo list suggested again'); });
+$('btnRebuild').addEventListener('click', function(){ S.disabled = {}; S.pick = {}; S.shots = S.shots.filter(function(s){ return s.custom; }); changed(true); say('Photo list suggested again'); });
 $('btnCustom').addEventListener('click', function(){
   var m = Array.prototype.slice.call($('customMembers').querySelectorAll('input:checked')).map(function(x){ return x.value; });
   var label = $('customLabel').value.trim() || 'Extra photo';
@@ -991,7 +1033,7 @@ $('btnPhotog').addEventListener('click', function(){
 $('btnShare').addEventListener('click', function(){
   usePack();
   shareLink(null, 'share').then(function(url){
-    var done = function(){ $('shareNote').textContent = 'Link copied. Anyone who opens it sees this exact list (nothing is uploaded; the list lives inside the link).'; track('export-share'); nudge('send every couple a link with your studio name, and keep every wedding saved.'); };
+    var done = function(){ $('shareNote').textContent = 'Link copied. Anyone who opens it sees this exact list (nothing is uploaded; the list lives inside the link).'; track('export-share'); nudge('send every couple a link with your studio name, and save your weddings on this device.'); };
     if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function(){ prompt('Copy this link:', url); });
     else prompt('Copy this link:', url);
   });
@@ -1015,7 +1057,7 @@ $('btnClear').addEventListener('click', function(){
   var keepStudio = S.studio; S = blank(); S.studio = keepStudio; history.replaceState(null,'',location.href.split('#')[0]); save(); renderAll(); say('Cleared');
 });
 $('btnExample').addEventListener('click', function(){
-  if(S.people.length && !confirm('Replace what you have with the example family?')) return;
+  if((S.people.length || unsaved()) && !confirm('Replace what you have with the example family?')) return;
   var keepSt = S.studio; S = blank(); S.studio = keepSt; S.a = 'Emma'; S.b = 'James';
   function P(name, side, role, first){ var id = uid('p'); S.people.push({id:id,name:name,side:side,role:role,first:!!first}); return id; }
   var carol = P('Carol (mom)','a','parent'), rick = P('Rick (dad)','a','parent'), linda = P('Linda (dad\'s wife)','a','stepparent');
@@ -1041,19 +1083,19 @@ document.addEventListener('click', function(e){
     if(k.indexOf('@') < 0){
       checkGift(k).then(function(ok){
         t.disabled = false;
-        if(ok){ PRO.key = 'gift:' + k.toUpperCase().replace(/\s+/g,''); PRO.kind = 'lifetime'; savePro(); track('pro-unlocked-gift'); renderAll(); say('Pro unlocked'); }
+        if(ok){ freshPro(); PRO.key = 'gift:' + k.toUpperCase().replace(/\s+/g,''); PRO.kind = 'lifetime'; savePro(); track('pro-unlocked-gift'); renderAll(); say('Pro unlocked'); }
         else $('licNote').textContent = 'That gift code was not recognised. Check the spelling, or enter the email you paid with.';
-      });
+      }, function(){ t.disabled = false; $('licNote').textContent = 'Could not check the code right now. That says nothing about your code: try again in a few minutes.'; });
       return;
     }
     verifyLicense(k.toLowerCase()).then(function(j){
       t.disabled = false;
-      if(j.valid){ PRO.key = k.toLowerCase(); PRO.kind = j.kind || 'lifetime'; PRO.until = j.until || ''; PRO.trial = !!j.trial; PRO.packs = j.packs || 1; PRO.lapsed = false; PRO.checked = Date.now(); savePro(); track('pro-unlocked'); track('pro-unlocked-' + PRO.kind); renderAll(); say('Pro unlocked'); }
+      if(j.valid){ freshPro(); PRO.key = k.toLowerCase(); PRO.kind = j.kind || 'lifetime'; PRO.until = j.until || ''; PRO.trial = !!j.trial; PRO.packs = j.packs || 1; PRO.lapsed = false; PRO.checked = Date.now(); savePro(); track('pro-unlocked'); track('pro-unlocked-' + PRO.kind); renderAll(); say('Pro unlocked'); }
       else $('licNote').textContent = 'No Pro purchase found for that email. Use the email from your Whop receipt; if it still fails, email sam@samsbench.com and we will sort it out.';
     }, function(){ t.disabled = false; $('licNote').textContent = 'Could not check right now. Check your internet connection and try again in a minute.'; });
     return;
   }
-  if(t.id==='btnLogoDel'){ PRO.logo = ''; savePro(); renderAll(); return; }
+  if(t.id==='btnLogoDel'){ freshPro(); PRO.logo = ''; savePro(); renderAll(); return; }
   if(t.id==='btnClientLink'){
     var blankJson = JSON.stringify(Object.assign(blank(), {studio: PRO.studio || 'Your photographer'}));
     shareLink(blankJson).then(function(url){ copyOut(url, 'Blank link copied. Send it to the couple; they fill in their family and send you back their own link.'); });
@@ -1062,18 +1104,27 @@ document.addEventListener('click', function(e){
   if(t.id==='btnSaveW'){
     var w = getWeddings(), title = (S.a||S.b) ? (nameA()+' & '+nameB()) : 'Untitled wedding';
     var data = JSON.parse(packState()), d = new Date().toISOString().slice(0,10);
-    var idx = -1; w.forEach(function(x,i){ if(x.title===title) idx = i; });
-    var rec = {title:title, saved:d, data:data};
+    /* S.wid = the saved wedding this one was opened from or saved as. Two couples with the same names, or two without names, stay two weddings. */
+    var idx = -1; w.forEach(function(x,i){ if(S.wid && x.id === S.wid) idx = i; });
+    var named = idx < 0 && title !== 'Untitled wedding';
+    if(named) w.forEach(function(x,i){ if(x.title===title && idx < 0) idx = i; });
+    if(idx>=0 && (named || w[idx].title !== title) && sig(w[idx].data || {}) !== sig(data)
+      && !confirm('Replace the saved wedding "' + w[idx].title + '" (saved ' + w[idx].saved + ') with ' + (title === w[idx].title ? 'this list' : '"' + title + '"') + '?\n\nOK: the list saved under "' + w[idx].title + '" is lost.\nCancel: both are kept.')) idx = -1;
+    var rec = {id: idx>=0 && w[idx].id ? w[idx].id : 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2,6), title:title, saved:d, data:data};
     if(idx>=0) w[idx] = rec; else w.unshift(rec);
+    S.wid = rec.id; save();
     var msg = setWeddings(w) ? 'Saved "'+title+'".' : 'Could not save (browser storage is full or blocked).';
     renderPro(); $('proNote').textContent = msg; say(msg); return;
   }
-  if(t.id==='btnNewW'){ if(S.people.length && !confirm('Start a new wedding? Save this one first if you need it.')) return; S = blank(); save(); renderAll(); return; }
-  if(t.dataset.openw){ var x = getWeddings()[+t.dataset.openw]; if(x){ S = Object.assign(blank(), x.data); S.studio = ''; save(); renderAll(); say('Opened '+x.title); window.scrollTo(0,0); } return; }
+  if(t.id==='btnNewW'){ if(unsaved() && !confirm('Start a new wedding? Your changes to ' + coupleNow() + ' are not saved and will be lost. (Cancel, then press "Save this wedding" to keep them.)')) return; S = blank(); save(); renderAll(); return; }
+  if(t.dataset.openw){ var x = getWeddings()[+t.dataset.openw]; if(x){
+    if(unsaved() && !confirm('Open ' + x.title + '? Your changes to ' + coupleNow() + ' are not saved and will be lost.' + (isPro() ? ' (Cancel, then press "Save this wedding" to keep them.)' : ' (Cancel, then press "Copy share link" to keep them.)'))) return;
+    adopt(x.data); S.studio = ''; S.wid = x.id || ''; if(!x.id){ var wl = getWeddings(), xo = wl[+t.dataset.openw]; if(xo && xo.title === x.title){ xo.id = S.wid = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); setWeddings(wl); } }
+    save(); renderAll(); say('Opened '+x.title); window.scrollTo(0,0); } return; }
   if(t.dataset.delw){ var ww = getWeddings(), y = ww[+t.dataset.delw]; if(y && confirm('Delete '+y.title+'?')){ ww.splice(+t.dataset.delw,1); setWeddings(ww); renderPro(); } return; }
 });
 document.addEventListener('input', function(e){
-  if(e.target.id==='studioIn'){ PRO.studio = e.target.value; savePro(); renderSheet(); }
+  if(e.target.id==='studioIn'){ freshPro(); PRO.studio = e.target.value; savePro(); renderSheet(); }
 });
 document.addEventListener('change', function(e){
   if(e.target.id==='logoIn' && e.target.files && e.target.files[0]){
@@ -1084,7 +1135,7 @@ document.addEventListener('change', function(e){
         var sc = Math.min(1, 400/Math.max(img.width, img.height)), c = document.createElement('canvas');
         c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        PRO.logo = c.toDataURL('image/png'); savePro(); renderAll();
+        freshPro(); PRO.logo = c.toDataURL('image/png'); savePro(); renderAll();
       };
       img.src = rd.result;
     };
@@ -1092,15 +1143,78 @@ document.addEventListener('change', function(e){
   }
 });
 
+/* ---------- two tabs of this page (11-30) ----------
+   Both tabs save to the same place. What the other tab saved is read in and drawn at once; while someone is in a text box here
+   it waits until they leave the box, then what they typed is put back on top. Until then this tab doesn't save its older copy.
+   o.key = the work; o.also = other keys to redraw for; o.take() = read storage again and redraw; o.keep = boxes that aren't saved work. */
+function tabSync(o){
+  var seen = get(), pending = false, taking = false, el0 = null, v0 = null, inEl = null, inAt = 0, down = false;
+  function get(){ try{ return localStorage.getItem(o.key); }catch(e){ return null; } }
+  function q(p){ try{ return p ? document.querySelector(p) : null; }catch(e){ return null; } }
+  function box(){ var a = document.activeElement; return a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|button|submit|file)$/.test(a.type) ? a : null; }
+  function path(e){
+    if(e.id) return '#' + CSS.escape(e.id);
+    var s = e.tagName.toLowerCase(), n = 0, p = e.parentElement && e.parentElement.closest('[id],[data-i]');
+    Array.prototype.forEach.call(e.attributes, function(a){ if(/^data-|^name$/.test(a.name) || (a.name === 'value' && /^(checkbox|radio)$/.test(e.type))){ s += '[' + a.name + '="' + CSS.escape(a.value) + '"]'; n++; } });
+    return n ? (p ? path(p) + ' ' : '') + s : '';
+  }
+  function hold(b, v){ if(el0 !== b){ el0 = b; v0 = v; } }
+  function changed(){ pending = true; var b = box(); if(b) hold(b, inEl === b && Date.now() - inAt < 1500 ? null : b.value); if(!b || document.hidden) apply(); }
+  function apply(){
+    if(taking || !pending) return;
+    pending = false; taking = true;
+    var a = document.activeElement, ap = a && a !== document.body ? path(a) : '', cur = null, e0 = el0, was = v0;
+    var p0 = e0 ? path(e0) : '', v1 = e0 ? e0.value : '', typed = e0 && v1 !== was && !(o.keep && e0.matches(o.keep));
+    var row = e0 && (!e0.id || /\d$/.test(e0.id) || Object.keys(e0.dataset).length > 0);
+    var kept = o.keep ? Array.prototype.map.call(document.querySelectorAll(o.keep), function(e){ return [path(e), e.type === 'checkbox' ? e.checked : e.value]; }) : [];
+    el0 = v0 = null;
+    try{ cur = [a.selectionStart, a.selectionEnd]; }catch(e){}
+    if(ap) a.blur();
+    o.take(); seen = get();
+    kept.forEach(function(k){ var e = q(k[0]); if(!e) return; if(e.type === 'checkbox') e.checked = k[1]; else e.value = k[1]; });
+    taking = false;
+    var e2 = typed ? q(p0) : null;
+    if(e2 && e2.value !== v1 && (was === null || e2.value === was || !row)){   // a row box the other tab changed or moved keeps the other tab's value
+      e2.value = v1;
+      ['input', 'change'].forEach(function(t){ e2.dispatchEvent(new Event(t, {bubbles: true})); });
+    }
+    var a2 = q(ap);
+    if(a2 && a2 !== document.activeElement){ a2.focus({preventScroll: true}); try{ if(cur && cur[0] != null) a2.setSelectionRange(cur[0], cur[1]); }catch(e){} }
+  }
+  function look(){ if(get() !== seen) changed(); }
+  window.addEventListener('storage', function(e){ if(e.key === o.key ? get() !== seen : e.key === null || (o.also || []).indexOf(e.key) >= 0) changed(); });
+  window.addEventListener('focus', look); window.addEventListener('pageshow', look);   // a tab that was asleep may have missed the event
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) look(); else apply(); });
+  window.addEventListener('pagehide', apply);
+  document.addEventListener('input', function(e){ inEl = e.target; inAt = Date.now(); }, true);
+  document.addEventListener('pointerdown', function(){ down = true; }, true);
+  ['pointerup', 'pointercancel'].forEach(function(t){ document.addEventListener(t, function(){ down = false; if(document.activeElement !== el0) setTimeout(apply, 0); }, true); });
+  document.addEventListener('focusout', function(){ if(pending) setTimeout(function(){ if(!down) apply(); }, 0); });
+  document.addEventListener('click', function(e){ if(pending && e.target !== el0) apply(); }, true);   // a button works on the newest data
+  document.addEventListener('change', function(){ if(pending) setTimeout(apply, 0); }, true);
+  return {
+    ok: function(){   // may this tab save? not while the other tab's version hasn't been read in
+      if(taking) return false;
+      if(get() === seen) return true;
+      if(!pending){ pending = true; var b = box(); if(b) hold(b, null); else setTimeout(apply, 0); }
+      return false;
+    },
+    saved: function(){ seen = get(); }
+  };
+}
+
 /* ---------- boot ---------- */
 load(); loadPro(); affCode();
+SYNC = tabSync({key: KEY, also: ['ffp.pro', 'ffp.weddings'], keep: '#nm_a,#nm_b,#rl_a,#rl_b,#fs_a,#fs_b,#apartA,#apartB,#customLabel,#customA,#customB,#customMembers input,#licKey',
+  take: function(){ S = blank(); load(); freshPro(); if(!S.shots.length && S.people.length) rebuild(); renderAll(); }});
 (function(){
   var DAY = 864e5;
   if(PRO.key && PRO.kind === 'year' && PRO.key.indexOf('@') > 0 && Date.now() - (PRO.checked || 0) > (PRO.trial ? 1 : 30) * DAY){
     verifyLicense(PRO.key).then(function(j){
+      freshPro();
       if(j.valid){ PRO.kind = j.kind || PRO.kind; PRO.until = j.until || ''; PRO.trial = !!j.trial; PRO.packs = j.packs || PRO.packs; PRO.checked = Date.now(); savePro(); }
       else { PRO.key = ''; PRO.kind = ''; PRO.lapsed = true; savePro(); track('pro-lapsed'); renderAll(); say('Your Studio plan has ended. Renew to keep Pro.'); }
-    }, function(){ if(Date.now() - (PRO.checked || 0) > 44 * DAY){ PRO.key = ''; savePro(); renderAll(); } });
+    }, function(){ freshPro(); if(Date.now() - (PRO.checked || 0) > 44 * DAY){ PRO.key = ''; savePro(); renderAll(); } });
   }
   try{
     fetch('https://api.whop.com/api/v1/variants?product_ids=prod_ufUFnckIeVvR3').then(function(r){ return r.json(); }).then(function(j){
@@ -1137,11 +1251,13 @@ document.addEventListener('click', function(e){
 });
 readHash().then(function(o){
   if(o && o.v===1){
-    var mine = S.people.length && JSON.stringify(S.people) !== JSON.stringify(o.people || []);
-    if(mine && !confirm('Open the list in this link? It replaces the list you have on this device.' + (isPro() ? ' (Save it under Saved weddings first if you need it.)' : ''))){
-      history.replaceState(null,'',location.href.split('#')[0]); return;
+    var mine = hasWork() && sig(S) !== sig(o) && unsaved();
+    if(mine && !confirm('Open the list in this link? It replaces the list you have on this device (' + coupleNow() + '), which is not saved.' + (isPro() ? ' (Cancel, then press "Save this wedding" to keep it.)' : ' (Cancel, then press "Copy share link" to keep it.)'))){
+      history.replaceState(null,'',location.href.split('#')[0]);
+      if(!S.shots.length && S.people.length) rebuild();
+      renderAll(); return;
     }
-    S = Object.assign(blank(), o); save();
+    adopt(o); S.wid = ''; save();
     history.replaceState(null,'',location.href.split('#')[0]);
     if(!S.shots.length && S.people.length) rebuild();
     var n = $('loadedNote');

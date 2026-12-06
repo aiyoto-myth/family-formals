@@ -504,6 +504,49 @@ function track(name, tries){
     GCQ.push(name); gcPump();
   }catch(e){}
 }
+/* ---------- unified funnel (marketing/FUNNEL_STANDARD.md, 12-06): extra u-* events next to the ones above, each once per tab;
+   every one also goes out as "<event>.mail" (this tab came in on a letter code f<n>-<hex>, or its -s) or "<event>.web".
+   Own data = people (and couple names) that aren't the example family's. u-size-<band>: own people on the list; the highest band
+   sent is kept in ffp.u.size and every band between it and a new one is sent once. No free limit here, so no u-wall.
+   A self-test visit (?via=selftest*) sends these only as "<event>.<via>"; with &fire=all each one is sent once at load. ---------- */
+var U_ALL = ['u-start','u-result','u-export','u-return','u-size-1','u-size-2','u-size-3-5','u-size-6-10','u-size-11-20','u-size-21-50','u-size-51+'];
+var U_BANDS = [[1, '1'], [2, '2'], [3, '3-5'], [6, '6-10'], [11, '11-20'], [21, '21-50'], [51, '51+']];
+var U_EX = ['Emma', 'James', 'Carol (mom)', 'Rick (dad)', 'Linda (dad\'s wife)', 'Grandma June', 'Kate (sister)', 'Tom (Kate\'s husband)', 'Ava (niece, 4)', 'Aunt Sue', 'Uncle Bob',
+  'Diane (mom)', 'Paul (dad)', 'Grandpa Lee', 'Chris (brother)', 'Jordan (Chris\'s partner)', 'Cousin Nina', 'Cousin Leo'];
+var U_ONCE = {}, U_SZ = null, U_TEST = SRC.indexOf('selftest') === 0, U_MAIL = /^f\d-[0-9a-f]{4,8}(-s)?$/.test(SRC);
+function uSend(n){ if(U_TEST){ track(n + '.' + SRC); return; } track(n); track(n + (U_MAIL ? '.mail' : '.web')); }
+function uOnce(n){ if(U_ONCE[n]) return; U_ONCE[n] = 1; uSend(n); }
+function uSize(c){
+  if(U_TEST) return;
+  var k = -1; U_BANDS.forEach(function(b, i){ if(c >= b[0]) k = i; });
+  if(U_SZ === null){ U_SZ = -1; try{ var h = parseInt(localStorage.getItem('ffp.u.size'), 10); if(h >= 0 && h < U_BANDS.length) U_SZ = h; }catch(e){} }
+  if(k <= U_SZ) return;
+  for(var i = U_SZ + 1; i <= k; i++) uSend('u-size-' + U_BANDS[i][1]);
+  U_SZ = k; try{ localStorage.setItem('ffp.u.size', String(k)); }catch(e){}
+}
+function uToday(){ var d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+/* the day own data was first seen here (ffp.u.day); opening the page on a later day with own data still saved is u-return */
+function uDay(own, atLoad){
+  if(U_TEST) return;
+  try{
+    var t = parseInt(localStorage.getItem('ffp.u.day'), 10);
+    if(!own){ if(atLoad) localStorage.removeItem('ffp.u.day'); return; }
+    if(!(t > 0)) localStorage.setItem('ffp.u.day', String(uToday()));
+    else if(atLoad && t < uToday()) uOnce('u-return');
+  }catch(e){}
+}
+function uOwnIds(){ var o = {}; S.people.forEach(function(p){ if(U_EX.indexOf(p.name) < 0) o[p.id] = 1; }); return o; }
+function uOwnAny(){ var a = S.a.trim(), b = S.b.trim(); return Object.keys(uOwnIds()).length > 0 || (!!a && U_EX.indexOf(a) < 0) || (!!b && U_EX.indexOf(b) < 0); }
+/* after an edit here: u-start on own data; u-result once the photo order has a photo with one of their own people in it */
+function uCheck(){
+  try{
+    if(!uOwnAny()) return;
+    uOnce('u-start'); uDay(true, false);
+    var own = uOwnIds(), c = Object.keys(own).length; if(c > 0) uSize(c);
+    if(c > 0 && runSheet().some(function(r){ return r.frame.some(function(id){ return own[id]; }); })) uOnce('u-result');
+  }catch(e){}
+}
+function uExport(){ try{ if(uOwnAny()) uOnce('u-export'); }catch(e){} }   // printing or sharing the example doesn't count
 function getWeddings(){ try{ return JSON.parse(localStorage.getItem('ffp.weddings')||'[]'); }catch(e){ return []; } }
 /* what a wedding looks like, without the parts that change by themselves: used to see if there is anything unsaved */
 function sig(o){ return JSON.stringify([o.a||'', o.b||'', o.people||[], o.apart||[], (o.shots||[]).map(function(s){ return [s.id, s.label, s.members, !!s.a, !!s.b, !!(o.disabled||{})[s.id]]; }), o.start||'16:00', +o.per||2]); }
@@ -949,7 +992,7 @@ function renderPro(){
     + '<p style="margin:12px 0 0;font-size:15px">Weddings are saved on this device only, and a browser can clear them. <a href="https://samsbench.com/my/#backup">Download a backup file</a> now and then.</p>';
   $('proBody').innerHTML = h;
 }
-function changed(reorder){ rebuild(); if(reorder) optimize(); save(); renderAll(); }
+function changed(reorder){ rebuild(); if(reorder) optimize(); save(); renderAll(); uCheck(); }
 
 /* ---------- events ---------- */
 document.addEventListener('click', function(e){
@@ -985,8 +1028,8 @@ document.addEventListener('change', function(e){
 document.addEventListener('keydown', function(e){
   if(e.key==='Enter' && e.target.id && /^nm_[ab]$/.test(e.target.id)){ e.preventDefault(); document.querySelector('[data-add="'+e.target.id.slice(3)+'"]').click(); }
 });
-$('nameA').addEventListener('input', function(){ S.a = this.value; rebuild(); save(); renderSides(); renderApart(); renderShots(); renderSheet(); });
-$('nameB').addEventListener('input', function(){ S.b = this.value; rebuild(); save(); renderSides(); renderApart(); renderShots(); renderSheet(); });
+$('nameA').addEventListener('input', function(){ S.a = this.value; rebuild(); save(); renderSides(); renderApart(); renderShots(); renderSheet(); uCheck(); });
+$('nameB').addEventListener('input', function(){ S.b = this.value; rebuild(); save(); renderSides(); renderApart(); renderShots(); renderSheet(); uCheck(); });
 $('startTime').addEventListener('input', function(){ S.start = this.value; save(); renderSheet(); });
 $('perShot').addEventListener('input', function(){ S.per = Math.max(0.5, +this.value||2); save(); renderSheet(); });
 $('btnApart').addEventListener('click', function(){
@@ -1012,7 +1055,7 @@ function nudge(msg){
   n.hidden = false;
   n.innerHTML = '<b>Photographers:</b> ' + esc(msg) + ' <a href="#proSection">See Pro: 14 days free</a>';
 }
-$('btnPrint').addEventListener('click', function(){ usePack(); renderSheet(); track('export-print'); window.print(); nudge('put your studio name and logo on these cards.'); });
+$('btnPrint').addEventListener('click', function(){ usePack(); renderSheet(); track('export-print'); uExport(); window.print(); nudge('put your studio name and logo on these cards.'); });
 /* The couple sends the finished list to their photographer, who is the one Pro is for. Phone: the system share sheet; otherwise copy. */
 $('btnPhotog').addEventListener('click', function(){
   var rows = runSheet();
@@ -1020,7 +1063,7 @@ $('btnPhotog').addEventListener('click', function(){
   shareLink(null, 'couple').then(function(url){
     var title = 'Family photos · ' + nameA() + ' & ' + nameB();
     var text = 'Our family photo list for the wedding: ' + rows.length + ' photos, done by about ' + clock(rows.length) + '. Each photo says who steps in, who steps out and who can leave.';
-    track('send-photog');
+    track('send-photog'); uExport();
     var copied = function(){ $('shareNote').textContent = 'Copied. Paste it into your message to ' + (S.studio || 'your photographer') + '. The list lives inside the link; nothing is uploaded.'; };
     if(navigator.share){
       navigator.share({title: title, text: text, url: url}).then(function(){ $('shareNote').textContent = 'Sent. Your photographer opens the same list you see here.'; }, function(){});
@@ -1034,7 +1077,7 @@ $('btnPhotog').addEventListener('click', function(){
 $('btnShare').addEventListener('click', function(){
   usePack();
   shareLink(null, 'share').then(function(url){
-    var done = function(){ $('shareNote').textContent = 'Link copied. Anyone who opens it sees this exact list (nothing is uploaded; the list lives inside the link).'; track('export-share'); nudge('send every couple a link with your studio name, and save your weddings on this device.'); };
+    var done = function(){ $('shareNote').textContent = 'Link copied. Anyone who opens it sees this exact list (nothing is uploaded; the list lives inside the link).'; track('export-share'); uExport(); nudge('send every couple a link with your studio name, and save your weddings on this device.'); };
     if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, function(){ prompt('Copy this link:', url); });
     else prompt('Copy this link:', url);
   });
@@ -1050,7 +1093,7 @@ $('btnCopyText').addEventListener('click', function(){
   });
   if(!isPro()) txt += '\nMade with Family Formals Planner, free at '+SITE+'?via=text\nPhotographers: put your studio logo on these cards: '+SITE+'?for=pro&via=text\n';
   else txt += '\n'+(PRO.studio ? PRO.studio+' - ' : '')+'planned with Family Formals: '+SITE+'?via=text-pro\n';   // 11-24 user: Pro keeps one small credit line
-  var ok = function(){ $('shareNote').textContent = 'Run sheet copied as text.'; };
+  var ok = function(){ $('shareNote').textContent = 'Run sheet copied as text.'; uExport(); };
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, function(){ prompt('Copy:', txt); }); else prompt('Copy:', txt);
 });
 $('btnClear').addEventListener('click', function(){
@@ -1206,6 +1249,7 @@ function tabSync(o){
 
 /* ---------- boot ---------- */
 load(); loadPro(); affCode();
+(function(){ var own = false, c = 0; try{ own = uOwnAny(); c = Object.keys(uOwnIds()).length; }catch(e){} uDay(own, true); if(c > 0) uSize(c); })();   // u-return, and the band of a list saved before this visit
 SYNC = tabSync({key: KEY, also: ['ffp.pro', 'ffp.weddings'], keep: '#nm_a,#nm_b,#rl_a,#rl_b,#fs_a,#fs_b,#apartA,#apartB,#customLabel,#customA,#customB,#customMembers input,#licKey',
   take: function(){ S = blank(); load(); freshPro(); if(!S.shots.length && S.people.length) rebuild(); renderAll(); }});
 (function(){
@@ -1230,6 +1274,7 @@ if(GC_CODE){ var gs = document.createElement('script'); gs.async = true; gs.src 
   /* GoatCounter keeps the path without its query, so each source code is also counted as an event: via-<code>, aff-<username>. */
   var via = (q.get('via') || '').replace(/[^a-z0-9-]/g, '').slice(0, 20), af = (q.get('a') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
   if(via) track('via-' + via);
+  if(via.indexOf('selftest') === 0 && q.get('fire') === 'all') U_ALL.forEach(function(n){ track(n + '.' + via); });   // live check of the u-* events only
   if(af) track('aff-' + af);
   if(q.get('for') === 'pro') track('pro-visit');   // photographer landing: the denominator for buy rates (couples never buy)
   if(q.get('bought')==='1' && !isPro()){

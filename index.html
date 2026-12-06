@@ -4,15 +4,7 @@
 <meta charset="utf-8">
 <script>/* 12-04 media-c: Whop's checkout can come back as ?receipt_id=…&checkout_status=success without our ?bought=1 (bizz-n18 live test). Read that as bought=1 and drop Whop's payment ids from the address, before any other script or the counter runs. */(function(){try{var q=new URLSearchParams(location.search);if(q.get('checkout_status')!=='success')return;['receipt_id','payment_id','checkout_status','status','state_id'].forEach(function(k){q.delete(k);});q.set('bought','1');history.replaceState(null,'',location.pathname+'?'+q.toString()+location.hash);}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- Whop Pixel (11-24: Whop requires it before an ad may land here; user chose "改了再跑" for the $20 credit ad).
-     Not loaded when the page opens with a #hash: share links carry the family list in the hash, and it must never leave the device. -->
-<script>
-if(!location.hash){
-!function(w,d,s,u,n,a,b){if(w[n])return;a=w[n]={q:[],t:+new Date,s:[],o:u,track:function(){a.q.push([+new Date].concat([].slice.call(arguments)))},setScope:function(){a.s=[].slice.call(arguments).filter(function(x){return typeof x==="string"});a.q.push([+new Date,"setScope"].concat(a.s))},scope:function(){var c=[].slice.call(arguments);return{track:function(){a.q.push([+new Date].concat([].slice.call(arguments)).concat([{__scope:c}]))}}}};b=d.createElement(s);b.async=1;b.src=u+"/s.js";d.getElementsByTagName(s)[0].parentNode.insertBefore(b,d.getElementsByTagName(s)[0])}(window,document,"script","https://t.whop.tw","whop");
-whop.setScope("biz_QeeUtpAppQqYGr");
-whop.track("page");
-}
-</script>
+<!-- 12-06 media-c: Whop Pixel removed (was e72ef88, 11-24, only for the Whop ad, paused since 11-28). media-b laptop A/B 12-06: with the pixel 0/11 GoatCounter hits arrived, skipping it 12/12. Its chunk loads FingerprintJS. If Whop ads restart, put it back (git show e72ef88) and re-check GoatCounter. track() still calls window.whop only if it exists. -->
 <title>Wedding Family Photo List &amp; Order Planner (Free) | Family Formals Planner</title>
 <meta name="description" content="Free wedding family photo list planner. Enter the family once and get the best order for the family formals, who to call next, and who is free to go. Handles divorced parents. No sign-up.">
 <link rel="canonical" href="https://samsbench.com/family-formals/">

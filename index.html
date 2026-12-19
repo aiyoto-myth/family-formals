@@ -210,7 +210,9 @@ details.custom summary{cursor:pointer;font-weight:600;min-height:32px;display:fl
 .feat li{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
 .feat li::before{content:"\2713";width:22px;height:22px;border-radius:50%;background:var(--goldSoft);border:1.5px solid var(--gold);margin-top:2px;
   color:var(--gold);font-weight:700;font-size:13px;line-height:20px;text-align:center}
-#proHero{margin:0 0 20px}
+#proHero,#mailNote{margin:0 0 20px}
+#exampleNote{scroll-margin-top:12px}
+#exampleNote button{margin-left:4px}
 .studio-row img{max-height:48px;max-width:180px;vertical-align:middle;margin-right:10px}
 .saved{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
 .saved li{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px}
@@ -258,9 +260,14 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
         <p style="margin:0 0 10px"><b>For wedding photographers:</b> send the couple one link. Get the shot order, the call cards and who can leave, with your studio logo on them.</p>
         <p style="margin:0" id="proHeroCta"></p>
       </div>
+      <div id="mailNote" class="notice" hidden>
+        <p style="margin:0 0 8px"><b>Wedding pro? Got a Pro code in Sam's email?</b> <a href="#proSection" id="mailCode">Enter your code</a></p>
+        <p style="margin:0">To see what your couples get, press "See it with an example family", or type in a past couple's family.</p>
+      </div>
       <div class="cta">
         <button type="button" class="primary" id="btnExample">See it with an example family</button>
-        <a class="btn" href="#plan">Start with my family</a>
+        <a class="btn" href="#plan" id="startMine">Start with my family</a>
+        <button type="button" id="btnMine" data-mine="1" hidden>Clear the example and start mine</button>
       </div>
       <p class="facts"><span>Free</span><span>No sign-up</span><span>Your list stays on your device</span><span>Works on a phone</span></p>
     </div>
@@ -328,6 +335,7 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
       <div><label for="startTime">Photos start at</label><input type="time" id="startTime" value="16:00"></div>
       <div><label for="perShot">Minutes per photo</label><input type="number" id="perShot" min="0.5" max="10" step="0.5" value="2"></div>
     </div>
+    <div id="exampleNote" class="notice" hidden>This is the example family (Emma &amp; James). <button type="button" class="small" data-mine="1">Clear it and start with my family</button></div>
     <div class="stats" id="summary" aria-live="polite"></div>
     <div class="film"><div id="sheet"></div></div>
     <div class="after">
@@ -484,7 +492,7 @@ var SRC = (function(){ try{
   if(v){ sessionStorage.setItem('ffp.src', v); return v; }
   return sessionStorage.getItem('ffp.src') || '';
 }catch(e){ return ''; } })();
-var FUNNEL_EV = {'example':1, 'tool-start':1, 'order-made':1, 'export-print':1, 'export-share':1, 'send-photog':1, 'pro-visit':1, 'photog-open':1, 'pro-view':1, 'buy-click':1, 'pro-unlocked':1};
+var FUNNEL_EV = {'example':1, 'example-seen':1, 'tool-start':1, 'order-made':1, 'export-print':1, 'export-share':1, 'send-photog':1, 'pro-visit':1, 'photog-open':1, 'pro-view':1, 'buy-click':1, 'pro-unlocked':1};
 /* 11-24: GoatCounter rate-limits ~4 hits a second per visitor and silently drops the rest (bizz-handbell measured it),
    and a page load here fires 4+ events at once. So events wait in a queue and go out 700 ms apart once count.js is up. */
 var GCQ = [], GC_BUSY = false, GC_WAIT = 0;
@@ -512,6 +520,9 @@ var U_BANDS = [[1, '1'], [2, '2'], [3, '3-5'], [6, '6-10'], [11, '11-20'], [21, 
 var U_EX = ['Emma', 'James', 'Carol (mom)', 'Rick (dad)', 'Linda (dad\'s wife)', 'Grandma June', 'Kate (sister)', 'Tom (Kate\'s husband)', 'Ava (niece, 4)', 'Aunt Sue', 'Uncle Bob',
   'Diane (mom)', 'Paul (dad)', 'Grandpa Lee', 'Chris (brother)', 'Jordan (Chris\'s partner)', 'Cousin Nina', 'Cousin Leo'];
 var U_ONCE = {}, U_SZ = null, U_TEST = SRC.indexOf('selftest') === 0, U_MAIL = /^f\d-[0-9a-f]{4,8}(-s)?$/.test(SRC);
+/* 12-19 (F2): a visitor from a letter (wedding pros, most were sent a Pro code) gets a peer note above the hero buttons.
+   Not on ?for=pro / ?a=, which already show #proHero. */
+var MAIL_NOTE = U_MAIL && (function(){ try{ var q = new URLSearchParams(location.search); return q.get('for') !== 'pro' && !q.get('a'); }catch(e){ return true; } })();
 function uSend(n){ if(U_TEST){ track(n + '.' + SRC); return; } track(n); track(n + (U_MAIL ? '.mail' : '.web')); }
 function uOnce(n){ if(U_ONCE[n]) return; U_ONCE[n] = 1; uSend(n); }
 function uSize(c){
@@ -988,7 +999,20 @@ function renderAll(){
   $('btnPhotog').hidden = isPro();
   $('btnPhotog').textContent = S.studio ? 'Send back to ' + S.studio : 'Send to your photographer';
   $('btnPrint').className = isPro() ? 'primary' : '';
+  renderEx();
+  $('mailNote').hidden = !(MAIL_NOTE && !isPro());
 }
+/* 12-19 (F1/F4): the example family is on screen and nothing of the visitor's own is (no own names or people, no own photos).
+   Then the hero offers "Clear the example and start mine" instead of the #plan link, and a note sits above the 04 summary. */
+function isEx(){ return S.a === 'Emma' && S.b === 'James' && S.people.length > 0 && !uOwnAny() && !S.shots.some(function(s){ return s.custom; }); }
+function renderEx(){
+  var ex = isEx();
+  $('exampleNote').hidden = !ex; $('startMine').hidden = ex; $('btnMine').hidden = !ex;
+  exSeen();
+}
+/* example-seen (added 12-19, 'example' is unchanged): the summary of the example was on screen, once per tab */
+var EX_SEEN = false, SUM_VIS = false;
+function exSeen(){ if(!EX_SEEN && SUM_VIS && isEx()){ EX_SEEN = true; track('example-seen'); } }
 
 function renderPro(){
   var h = '', w = getWeddings();
@@ -1000,7 +1024,7 @@ function renderPro(){
             + '<a class="btn primary" data-buy="1" data-plan="' + k + '" href="' + esc(buyUrl(k)) + '" target="_blank" rel="noopener">Start your free month</a></div>'; }).join('') + '</div>'
       + '<p style="margin:8px 0 0;font-size:15px">Prices in US dollars; checkout may show your own currency. Cancel any time. 30-day refund: email sam@samsbench.com.</p>'
       + (PRO.lapsed ? '<p class="notice" style="margin-top:12px">Your Pro plan has ended, so Pro is off on this device. Restart it above, or enter your email again if you have renewed.</p>' : '')
-      + '<div class="row" style="margin-top:18px"><div><label for="licKey">Already bought? Enter the email you paid with, or your gift code</label><input type="text" id="licKey" autocomplete="email" spellcheck="false" placeholder="you@studio.com or GIFT-CODE"></div><div class="shrink"><button type="button" id="btnLic">Unlock Pro</button></div></div>'
+      + '<div class="row" style="margin-top:18px"><div><label for="licKey">Have a gift code, or already bought? Enter your gift code or the email you paid with</label><input type="text" id="licKey" autocomplete="email" spellcheck="false" placeholder="you@studio.com or GIFT-CODE"></div><div class="shrink"><button type="button" id="btnLic">Unlock Pro</button></div></div>'
       + '<p class="note" id="licNote" aria-live="polite"></p>';
   } else {
     h += '<p style="margin:0 0 14px;font-weight:600">Pro is unlocked on this device. Thank you.'
@@ -1054,8 +1078,8 @@ document.addEventListener('change', function(e){
 document.addEventListener('keydown', function(e){
   if(e.key==='Enter' && e.target.id && /^nm_[ab]$/.test(e.target.id)){ e.preventDefault(); document.querySelector('[data-add="'+e.target.id.slice(3)+'"]').click(); }
 });
-$('nameA').addEventListener('input', function(){ S.a = this.value; rebuild(); save(); renderSides(); renderApart(); renderShots(); renderSheet(); uCheck(); });
-$('nameB').addEventListener('input', function(){ S.b = this.value; rebuild(); save(); renderSides(); renderApart(); renderShots(); renderSheet(); uCheck(); });
+$('nameA').addEventListener('input', function(){ S.a = this.value; rebuild(); save(); renderSides(); renderApart(); renderShots(); renderSheet(); renderEx(); uCheck(); });
+$('nameB').addEventListener('input', function(){ S.b = this.value; rebuild(); save(); renderSides(); renderApart(); renderShots(); renderSheet(); renderEx(); uCheck(); });
 $('startTime').addEventListener('input', function(){ S.start = this.value; save(); renderSheet(); });
 $('perShot').addEventListener('input', function(){ S.per = Math.max(0.5, +this.value||2); save(); renderSheet(); });
 $('btnApart').addEventListener('click', function(){
@@ -1137,6 +1161,22 @@ $('btnExample').addEventListener('click', function(){
   P('Chris (brother)','b','sibling'); P('Jordan (Chris\'s partner)','b','sibPartner'); P('Cousin Nina','b','cousin'); P('Cousin Leo','b','cousin');
   S.apart = [[carol,rick],[carol,linda]];
   track('example'); changed(true); say('Example family loaded');
+  /* 12-19 (F1): the result is thousands of pixels down; bring the note and the summary into view */
+  var en = $('exampleNote');
+  if(!en.hidden) en.scrollIntoView({block: 'start', behavior: window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+});
+/* 12-19 (F4): leave the example. isEx() means nothing of their own is on screen, so no confirm: only ticks and order on the example are lost. */
+document.addEventListener('click', function(e){
+  if(!e.target.closest('[data-mine]')) return;
+  if(!isEx()){ renderAll(); return; }   // a stale button (the list changed since it was drawn): just redraw
+  var k = S.studio; S = blank(); S.studio = k; history.replaceState(null,'',location.href.split('#')[0]); save(); renderAll();
+  $('plan').scrollIntoView(); $('nameA').focus(); say('Example cleared');
+});
+/* 12-19 (F2): "Enter your code" in the letter note goes to the existing gift code box (btnLic -> checkGift, unchanged) */
+document.addEventListener('click', function(e){
+  if(!e.target.closest('#mailCode')) return;
+  var k = $('licKey'); if(!k) return;
+  e.preventDefault(); k.scrollIntoView({block: 'center'}); k.focus({preventScroll: true});
 });
 
 /* Pro events */
@@ -1290,6 +1330,7 @@ SYNC = tabSync({key: KEY, also: ['ffp.pro', 'ffp.weddings'], keep: '#nm_a,#nm_b,
     }, function(){ freshPro(); if(PRO.kind === 'year' && Date.now() - (PRO.checked || 0) > 44 * DAY){ PRO.key = ''; savePro(); renderAll(); } });
   }
 })();
+try{ new IntersectionObserver(function(es){ SUM_VIS = es[es.length - 1].isIntersecting; exSeen(); }, {threshold: 0.5}).observe($('summary')); }catch(e){}
 if(GC_CODE){ var gs = document.createElement('script'); gs.async = true; gs.src = '//gc.zgo.at/count.js'; gs.setAttribute('data-goatcounter', 'https://'+GC_CODE+'.goatcounter.com/count'); document.head.appendChild(gs); }
 (function(){
   var q = new URLSearchParams(location.search);

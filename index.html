@@ -718,15 +718,13 @@ function costOf(order, frames){
   return c + 0.35*moves + 4*switches;
 }
 function rng(seed){ var s = seed>>>0 || 1; return function(){ s ^= s<<13; s>>>=0; s ^= s>>>17; s ^= s<<5; s>>>=0; return s/4294967296; }; }
-function optimize(){
-  var act = activeShots();
-  var n = act.length; if(n < 2) return;
-  var frames = act.map(frame);
-  frames.sides = frames.map(sideOf);
-  var cur = act.map(function(_,i){ return i; });
-  cur.sort(function(x,y){ return frames[y].length - frames[x].length; });
-  var curC = costOf(cur, frames), best = cur.slice(), bestC = curC;
-  var R = rng(1234567 + n*31 + S.people.length);
+/* 12-19 media-a: the old version started from "biggest group first" and never compared with the order on screen, so on
+   the example family (hand-tuned: cost 327.5, 50 walk-ins/outs) the button made it worse (336.65, 59; Grandma June, who
+   must go first, moved from photo 3 to 5) and each press gave a different order. Now: several starts (the order on screen,
+   biggest group first, "go first" people first), annealing from each, then a swap/move polish to a local optimum; the
+   result only replaces the order on screen when it is strictly better, so pressing again never makes it worse. */
+function anneal(start, frames, R){
+  var n = start.length, cur = start.slice(), curC = costOf(cur, frames), best = cur.slice(), bestC = curC;
   var iters = Math.min(60000, 4000 + n*n*60), T0 = 3, T;
   for(var it=0; it<iters; it++){
     T = T0 * (1 - it/iters) + 0.01;
@@ -740,7 +738,37 @@ function optimize(){
       if(c < bestC - 1e-9){ best = cand.slice(); bestC = c; }
     }
   }
-  var ordered = best.map(function(i){ return act[i]; });
+  return polish(best, frames);
+}
+function polish(order, frames){
+  var n = order.length, cur = order.slice(), c = costOf(cur, frames), better = true, rounds = 0;
+  while(better && rounds++ < 50){
+    better = false;
+    for(var i=0;i<n;i++) for(var j=0;j<n;j++){
+      if(i===j) continue;
+      var m = cur.slice(), x = m.splice(i,1)[0]; m.splice(j,0,x);
+      var cm = costOf(m, frames);
+      if(cm < c - 1e-9){ cur = m; c = cm; better = true; continue; }
+      if(j > i){ var w = cur.slice(), t = w[i]; w[i] = w[j]; w[j] = t; var cw = costOf(w, frames); if(cw < c - 1e-9){ cur = w; c = cw; better = true; } }
+    }
+  }
+  return {o: cur, c: c};
+}
+function optimize(){
+  var act = activeShots();
+  var n = act.length; if(n < 2) return;
+  var frames = act.map(frame);
+  frames.sides = frames.map(sideOf);
+  var onScreen = act.map(function(_,i){ return i; });
+  var big = onScreen.slice().sort(function(x,y){ return frames[y].length - frames[x].length || x - y; });
+  var w = frames.map(function(f){ var t = 0; f.forEach(function(id){ t += weight(id) > 1 ? 1 : 0; }); return t; });
+  var firstFirst = onScreen.slice().sort(function(x,y){ return w[y] - w[x] || frames[y].length - frames[x].length || x - y; });
+  var bestO = onScreen, bestC = costOf(onScreen, frames);
+  [onScreen, big, firstFirst].forEach(function(start, k){
+    var r = anneal(start, frames, rng(1234567 + n*31 + S.people.length + k*7919));
+    if(r.c < bestC - 1e-9){ bestO = r.o; bestC = r.c; }
+  });
+  var ordered = bestO.map(function(i){ return act[i]; });
   var off = S.shots.filter(function(s){ return S.disabled[s.id]; });
   S.shots = ordered.concat(off);
 }

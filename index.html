@@ -1297,7 +1297,7 @@ $('btnCsv').addEventListener('click', function(){
     ].map(csvCell).join(','));
   });
   var slug = (nameA() + '-' + nameB()).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'wedding';
-  var blob = new Blob([lines.join('\r\n') + '\r\n'], {type:'text/csv;charset=utf-8'});
+  var blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], {type:'text/csv;charset=utf-8'});
   var a = document.createElement('a'), u = URL.createObjectURL(blob);
   a.href = u; a.download = 'family-photos-' + slug + '.csv';
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
@@ -1538,7 +1538,7 @@ readHash().then(function(o){
       n.innerHTML = '<p style="margin:0 0 8px"><b>' + esc(nameA()) + ' &amp; ' + esc(nameB()) + ' sent you their family photo list.</b> '
         + rows.length + ' photos, done by about ' + clock(rows.length) + '. Scroll down for every photo: who steps in, who steps out, who can leave.</p>'
         + '<p style="margin:0 0 12px">Photographers: send every couple a link with your studio name, and the call cards they print carry your logo. Pro is free for the first month, then $5 a month. Cancel any time.</p>'
-        + '<p style="margin:0">' + '<a class="btn primary" href="#proSection">See Pro: first month free</a> ' + '<a class="btn" href="#sheet">Jump to the photo order</a></p>';
+        + '<p class="cta" style="margin:0">' + '<a class="btn primary" href="#proSection">See Pro: first month free</a>' + '<a class="btn" href="#sheet">Jump to the photo order</a></p>';
       /* first thing they see: in the hero, in place of the couple's "see an example / start" buttons */
       var hero = document.querySelector('.hero > div'), cta = hero && hero.querySelector('.cta');
       if(cta){ hero.insertBefore(n, cta); cta.style.display = 'none'; var pf = hero.querySelector('.facts'); if(pf) pf.style.display = 'none'; }

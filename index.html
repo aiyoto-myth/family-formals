@@ -183,9 +183,9 @@ details.custom summary{cursor:pointer;font-weight:600;min-height:32px;display:fl
 .pcard{background:var(--card);border-radius:12px;padding:14px 16px 16px;color:var(--ink);animation:rise .35s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.pcard{animation:none}}
-.ph{display:flex;align-items:baseline;gap:12px}
+.ph{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .pn{font:600 34px/1 var(--display);color:var(--gold);letter-spacing:-.02em}
-.pt{flex:1 1 auto;font-weight:600;line-height:1.3}
+.pt{flex:1 1 140px;font-weight:600;line-height:1.3;min-width:0}
 .tm{font-weight:700;font-size:14px;white-space:nowrap;background:var(--goldSoft);padding:3px 9px;border-radius:999px}
 .figs{margin:10px 0 8px;padding:10px 6px 4px;border-radius:10px;background:var(--paper);display:flex;justify-content:center;overflow:hidden}
 .figs svg{max-width:100%;height:auto}
@@ -195,6 +195,20 @@ details.custom summary{cursor:pointer;font-weight:600;min-height:32px;display:fl
 .line.out .k{color:var(--out)}
 .line.free{background:var(--okSoft);border-radius:8px;padding:5px 8px;margin-top:8px}
 .line.free .k{color:var(--ok)}
+.pcard.is-done{opacity:.62}
+.pcard.is-done .pt{text-decoration:line-through}
+.done-btn{min-height:30px;padding:4px 10px;font-size:13px;border-color:var(--rule);color:var(--ink2)}
+.pcard.is-done .done-btn{background:var(--okSoft);border-color:var(--ok);color:var(--ok)}
+.done-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border-radius:10px;background:var(--okSoft);border:1px solid var(--ok);font-size:15px;font-weight:600}
+.rel-list{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.rel-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:14.5px}
+.rel-list .rm{font-weight:600;white-space:nowrap;color:var(--ok)}
+.free-list{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px;font-size:15px;color:var(--ink2)}
+.free-list li::before{content:"\2022";color:var(--gold);font-weight:700;margin-right:8px}
+.field-note{font-size:14px;font-weight:500;color:var(--rose);margin:8px 0 0;min-height:0}
+.field-note:empty{display:none}
+.order-note{font-size:15px;font-weight:500;color:var(--ok);margin:0 0 12px}
+.order-note:empty{display:none}
 .film-empty{color:var(--filmInk);text-align:center;padding:40px 10px;font:italic 400 22px var(--display)}
 .after{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
 .note{font-weight:500;margin:12px 0 0;min-height:1.5em}
@@ -228,12 +242,17 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
 
 /* print */
 #printSheet{display:none}
+@page{margin:0.5in}
 @media print{
-  body{background:#fff;color:#000;font:14pt/1.4 Georgia,serif}
+  body{background:#fff;color:#000;font:12pt/1.4 Georgia,serif}
   body > *:not(#printSheet){display:none !important}
   #printSheet{display:block}
-  #printSheet .pc{border:2px solid #000;border-radius:8px;padding:8px 12px;margin:0 0 8px;break-inside:avoid}
-  #printSheet .pc b.n{font-size:20pt}
+  #printSheet .pc{border:1.5px solid #000;border-radius:8px;padding:8px 12px;margin:0 0 8px;page-break-inside:avoid;break-inside:avoid}
+  #printSheet .pc-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:3px}
+  #printSheet .pc b.n{font-size:16pt}
+  #printSheet .pc-time{font-weight:700;white-space:nowrap}
+  #printSheet .pc-rel{margin-top:12px;padding:8px 12px;border:1.5px solid #000;border-radius:8px;page-break-inside:avoid;break-inside:avoid;font-size:10.5pt}
+  #printSheet .pc-rel-grid{display:grid;grid-template-columns:1fr 1fr;gap:3px 16px;margin-top:4px}
 }
 [hidden]{display:none!important}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:20px 0 6px}
@@ -299,6 +318,7 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
         <button type="button" class="small" id="btnApart">Keep apart</button>
       </div>
       <p class="empty" style="margin-top:10px">For divorced parents and the like. Instead of one photo with both, you get one photo with each.</p>
+      <p class="field-note" id="apartNote" aria-live="polite"></p>
       <ul class="pairs" id="apartList" aria-label="People kept apart"></ul>
     </div>
   </section>
@@ -310,6 +330,7 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
       <button type="button" class="gold" id="btnOrder">Put them in the best order</button>
       <button type="button" id="btnRebuild">Suggest the list again</button>
     </div>
+    <p class="order-note" id="orderNote" aria-live="polite"></p>
     <div id="conflictNote"></div>
     <ol class="shots" id="shotList" aria-label="Photo list"></ol>
     <details class="custom" id="customBox">
@@ -325,6 +346,7 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
           <div class="memberpick" id="customMembers"></div>
         </fieldset>
         <button type="button" id="btnCustom">Add photo</button>
+        <p class="field-note" id="customNote" aria-live="polite"></p>
       </div>
     </details>
   </section>
@@ -338,12 +360,18 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
     </div>
     <div id="exampleNote" class="notice" hidden>This is the example family (Emma &amp; James). <button type="button" class="small" data-mine="1">Clear it and start with my family</button></div>
     <div class="stats" id="summary" aria-live="polite"></div>
+    <div class="done-bar" id="doneBar" hidden><span id="doneText"></span><button type="button" class="small" id="btnResetDone">Reset checkmarks</button></div>
     <div class="film"><div id="sheet"></div></div>
+    <details class="custom" id="releaseBox" hidden>
+      <summary>When is each person free to go?</summary>
+      <ul class="rel-list" id="releaseList"></ul>
+    </details>
     <div class="after">
       <button type="button" class="primary" id="btnPhotog">Send to your photographer</button>
       <button type="button" id="btnPrint">Print call cards</button>
       <button type="button" id="btnShare">Copy share link</button>
       <button type="button" id="btnCopyText">Copy as text</button>
+      <button type="button" id="btnCsv">Download CSV</button>
     </div>
     <p class="note" id="shareNote" aria-live="polite"></p>
     <p class="notice" id="proNudge" hidden></p>
@@ -353,8 +381,14 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
     <div class="pro">
       <div>
         <h2 id="h5s">For photographers: Pro</h2>
-        <p class="price">$5 a month<small>First month free, then $5 a month. Cancel any time.</small></p>
-        <p style="margin:12px 0 0">Everything above stays free for couples and photographers. Pro is for photographers who use it at every wedding.</p>
+        <p class="price">$5 a month<small>First month free · cancel any time</small></p>
+        <p style="margin:12px 0 0"><b>Free forever for couples and photographers:</b></p>
+        <ul class="free-list">
+          <li>Unlimited family members &amp; divorced-parent splitting</li>
+          <li>Best-order optimizer, call cards &amp; release schedule</li>
+          <li>Print cards, share links, plain-text &amp; CSV export</li>
+        </ul>
+        <p style="margin:14px 0 0;font-size:15px;color:var(--ink2)">Upgrade to Pro when you use it with client weddings and want your studio branding and saved wedding list.</p>
       </div>
       <div id="proBody"></div>
     </div>
@@ -381,7 +415,7 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
   <footer>
     <span>Family Formals: the order is worked out so people leave as early as possible, people who need to go first are done first, and as few people as possible walk in and out between photos. You can still move any photo.</span>
     <span><a href="guides/">Guides: family photo lists, order and timing</a> · Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a></span>
-    <span>Part of <a href="https://samsbench.com/">samsbench</a>: small tools that do one job each.</span>
+    <span><a href="https://samsbench.com/">All tools at samsbench.com</a>: small tools that do one job each.</span>
   <span><a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></span></footer>
 </main>
 
@@ -689,8 +723,7 @@ function rebuild(){
     if(isOff(h.id, h.off)) S.disabled[h.id] = 1;
     list.push({id: h.id, label:h.label, members:h.members, a:h.a, b:h.b, split:h.split});
   });
-  custom.forEach(function(c){ if(isOff(c.id, false)) S.disabled[c.id] = 1; });
-  custom.forEach(function(c){ if(!seen[shotKey(c)]){ seen[shotKey(c)] = 1; list.push(c); } });
+  custom.forEach(function(c){ if(isOff(c.id, false)) S.disabled[c.id] = 1; list.push(c); });
   // keep previous order where possible
   var prev = {}; S.shots.forEach(function(s,i){ prev[s.id] = i; });
   S.shots = list;
@@ -800,10 +833,33 @@ function runSheet(){
 }
 function clock(k){
   var t = (S.start||'16:00').split(':'), m = (+t[0]||0)*60 + (+t[1]||0) + k*(+S.per||2);
-  m = Math.round(m) % 1440; var h = Math.floor(m/60), mm = m%60, ap = h>=12?'PM':'AM', h12 = h%12||12;
+  m = ((Math.round(m) % 1440) + 1440) % 1440; var h = Math.floor(m/60), mm = m%60, ap = h>=12?'PM':'AM', h12 = h%12||12;
   return h12 + ':' + (mm<10?'0':'') + mm + ' ' + ap;
 }
 function names(list){ return list.map(pname).join(', '); }
+function countMoves(rows){ var m = 0; rows.forEach(function(r,k){ if(k>0) m += r.inn.length + r.out.length; }); return m; }
+function releaseSchedule(rows){
+  var info = {};
+  rows.forEach(function(r){
+    r.frame.forEach(function(id){
+      if(id==='A' || id==='B') return;
+      if(!info[id]) info[id] = {id:id, count:0, last:r.k};
+      info[id].count++;
+      info[id].last = r.k;
+    });
+  });
+  return Object.keys(info).map(function(id){
+    var x = info[id], p = person(id);
+    return {id:id, name:pname(id), side:p ? p.side : 'a', first:!!(p && p.first), count:x.count, last:x.last, doneAt:clock(x.last + 1)};
+  }).sort(function(x,y){ return x.last - y.last || x.name.localeCompare(y.name); });
+}
+function csvCell(v){
+  var s = String(v == null ? '' : v);
+  if(/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  if(/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+var DONE = {};
 
 /* ---------- share link ---------- */
 function b64u(bytes){ var s=''; for(var i=0;i<bytes.length;i++) s+=String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
@@ -899,6 +955,7 @@ function renderSides(){
       + '</select></div></div>'
       + '<label class="first-toggle"><input type="checkbox" id="fs_'+s+'"> Needs to go first (elderly, small child, leaving early)</label>'
       + '<button type="button" class="add" data-add="'+s+'">Add to '+esc(sideName(s))+'\'s family</button>'
+      + '<p class="field-note" id="sideNote_'+s+'" aria-live="polite"></p>'
       + (P.length ? '<ul class="tags" aria-label="'+esc(sideName(s))+'\'s family">'
         + P.map(function(p){
             return '<li class="tag"><span class="who"><b>'+esc(p.name)+'</b><small>'+esc(ROLE_NAME[p.role]||p.role)+'</small></span>'
@@ -953,16 +1010,28 @@ function renderSheet(){
   var rows = runSheet();
   if(!rows.length){
     $('summary').innerHTML = '<div><b>0</b><span>photos</span></div><div><b>0</b><span>minutes</span></div><div><b>&ndash;</b><span>done by</span></div><div><b>0</b><span>walk-ons and walk-offs</span></div>';
+    $('doneBar').hidden = true;
     $('sheet').innerHTML = '<p class="film-empty" style="grid-column:1/-1">Each photo becomes a frame here, in order.</p>';
+    $('releaseBox').hidden = true;
+    $('releaseList').innerHTML = '';
     $('printSheet').innerHTML = '';
     return;
   }
-  var moves = 0; rows.forEach(function(r,k){ if(k>0) moves += r.inn.length + r.out.length; });
+  var moves = countMoves(rows);
   var mins = rows.length * (+S.per||2);
+  var doneCount = rows.filter(function(r){ return !!DONE[r.shot.id]; }).length;
   $('summary').innerHTML = '<div><b>'+rows.length+'</b><span>photos</span></div><div><b>'+Math.round(mins)+'</b><span>minutes</span></div><div><b>'+clock(rows.length)+'</b><span>done by</span></div><div><b>'+moves+'</b><span>walk-ons and walk-offs</span></div>';
+  if(doneCount > 0){
+    $('doneBar').hidden = false;
+    $('doneText').textContent = doneCount + ' of ' + rows.length + ' photos checked off' + (doneCount === rows.length ? ' — all done!' : '');
+  } else {
+    $('doneBar').hidden = true;
+  }
   $('sheet').innerHTML = rows.map(function(r){
-    return '<article class="pcard" style="animation-delay:'+(Math.min(r.k,12)*35)+'ms">'
-      + '<div class="ph"><span class="pn">'+(r.k+1)+'</span><span class="pt">'+esc(r.shot.label)+'</span><span class="tm">'+clock(r.k)+'</span></div>'
+    var isDone = !!DONE[r.shot.id];
+    return '<article class="pcard'+(isDone?' is-done':'')+'" style="animation-delay:'+(Math.min(r.k,12)*35)+'ms">'
+      + '<div class="ph"><span class="pn">'+(r.k+1)+'</span><span class="pt">'+esc(r.shot.label)+'</span><span class="tm">'+clock(r.k)+'</span>'
+      + '<button type="button" class="done-btn" data-done="'+esc(r.shot.id)+'" aria-pressed="'+(isDone?'true':'false')+'">'+(isDone?'&#10003; Done':'Mark done')+'</button></div>'
       + '<div class="figs">'+figSVG(figList(r.frame), r.k>0 ? r.inn : [])+'</div>'
       + '<div class="line"><span class="k">In the photo</span> '+esc(names(r.frame))+'</div>'
       + (r.inn.length && r.k>0 ? '<div class="line in"><span class="k">Step in</span> '+esc(names(r.inn))+'</div>' : '')
@@ -971,12 +1040,24 @@ function renderSheet(){
       + (r.next.length ? '<div class="line"><span class="k">Call next</span> '+esc(names(r.next))+'</div>' : '')
       + '</article>';
   }).join('');
+  var rel = releaseSchedule(rows);
+  if(rel.length){
+    $('releaseBox').hidden = false;
+    $('releaseList').innerHTML = rel.map(function(x){
+      return '<li><span><span class="chip'+(x.side==='b'?' b':'')+'">'+esc(x.name)+'</span>'
+        + (x.first ? ' <span class="pill">goes first</span>' : '')
+        + '</span><span class="rm">After #'+(x.last+1)+' · '+x.doneAt+'</span></li>';
+    }).join('');
+  } else {
+    $('releaseBox').hidden = true;
+    $('releaseList').innerHTML = '';
+  }
   var brand = '';
   if(isPro() && (PRO.logo || PRO.studio)) brand = '<div style="display:flex;align-items:center;gap:12px;margin:0 0 8px">' + (PRO.logo ? '<img src="'+PRO.logo+'" alt="" style="max-height:60px;max-width:200px">' : '') + (PRO.studio ? '<b style="font-size:14pt">'+esc(PRO.studio)+'</b>' : '') + '</div>';
   $('printSheet').innerHTML = brand + '<h1 style="font-size:20pt;margin:0 0 6px">Family photos · '+esc(nameA())+' &amp; '+esc(nameB())+'</h1>'
     + '<p style="margin:0 0 10px">'+rows.length+' photos · start '+clock(0)+' · done about '+clock(rows.length)+'</p>'
     + rows.map(function(r){
-      return '<div class="pc"><b class="n">#'+(r.k+1)+'</b> '+esc(r.shot.label)+' <span style="float:right">'+clock(r.k)+'</span>'
+      return '<div class="pc"><div class="pc-head"><span>&#9744; <b class="n">#'+(r.k+1)+'</b> '+esc(r.shot.label)+'</span><span class="pc-time">'+clock(r.k)+'</span></div>'
         + '<div>In the photo: '+esc(names(r.frame))+'</div>'
         + (r.inn.length && r.k>0 ? '<div><b>STEP IN: '+esc(names(r.inn))+'</b></div>' : '')
         + (r.out.length ? '<div>Step out: '+esc(names(r.out))+'</div>' : '')
@@ -984,6 +1065,9 @@ function renderSheet(){
         + (r.next.length ? '<div>Call next: '+esc(names(r.next))+'</div>' : '')
         + '</div>';
     }).join('')
+    + (rel.length ? '<div class="pc-rel"><b>When each person is free to go</b><div class="pc-rel-grid">'
+      + rel.map(function(x){ return '<div>'+esc(x.name)+' — after #'+(x.last+1)+' ('+x.doneAt+')</div>'; }).join('')
+      + '</div></div>' : '')
     + (isPro() ? '<p style="margin:10px 0 0;font-size:8pt;opacity:.75">'+(PRO.studio ? esc(PRO.studio)+' · ' : '')+'planned with Family Formals · '+SITE.replace(/^https?:\/\//,'')+'?via=print-pro</p>'   /* 11-24 user: Pro cards keep one small credit line (was: nothing) */
       : '<div style="display:flex;align-items:center;gap:12px;margin-top:10px;break-inside:avoid">' + QR_CARD
       + '<p style="margin:0;font-size:10pt">Scan to plan your own family photos, free.<br>Made with Family Formals Planner · Photographers: put your studio logo on these cards at '+SITE+'?for=pro&amp;via=print</p></div>');
@@ -1022,14 +1106,14 @@ function renderPro(){
     h += '<ul class="feat"><li>Your studio name and logo on the printed call cards</li><li>A link with your studio name for every couple, so they fill in their family before the day</li><li><span>Your weddings saved on this device, one click to switch. <a href="https://samsbench.com/my/#backup">Back them up to a file</a>.</span></li><li>No QR code or free-version footer on your cards, just one small credit line under your studio name</li></ul>'
       + '<div class="plans">' + ['month'].map(function(k){ var P = PLANS[k];
           return '<div class="plan best"><b>' + P.name + '</b><span class="pp">' + P.price + '</span><span class="ps">' + P.sub + '</span>'
-            + '<a class="btn primary" data-buy="1" data-plan="' + k + '" href="' + esc(buyUrl(k)) + '" target="_blank" rel="noopener">Start your free month</a></div>'; }).join('') + '</div>'
+            + '<a class="btn primary" data-buy="1" data-plan="' + k + '" href="' + esc(buyUrl(k)) + '" target="_blank" rel="noopener noreferrer">Start your free month</a></div>'; }).join('') + '</div>'
       + '<p style="margin:8px 0 0;font-size:15px">Prices in US dollars; checkout may show your own currency. Cancel any time. 30-day refund: email sam@samsbench.com.</p>'
       + (PRO.lapsed ? '<p class="notice" style="margin-top:12px">Your Pro plan has ended, so Pro is off on this device. Restart it above, or enter your email again if you have renewed.</p>' : '')
       + '<div class="row" style="margin-top:18px"><div><label for="licKey">Have a gift code, or already bought? Enter your gift code or the email you paid with</label><input type="text" id="licKey" autocomplete="email" spellcheck="false" placeholder="you@studio.com or GIFT-CODE"></div><div class="shrink"><button type="button" id="btnLic">Unlock Pro</button></div></div>'
       + '<p class="note" id="licNote" aria-live="polite"></p>';
   } else {
     h += '<p style="margin:0 0 14px;font-weight:600">Pro is unlocked on this device. Thank you.'
-      + (PRO.kind === 'pack5' ? ' <span style="font-weight:400">5-wedding pack: ' + Math.max(0, packLeft()) + ' of 5 left.' + (packLeft() <= 0 ? ' <a href="' + esc(buyUrl('month')) + '" target="_blank" rel="noopener" data-buy="1" data-plan="month">Go unlimited: first month free, then $5 a month</a>.' : '') + '</span>'
+      + (PRO.kind === 'pack5' ? ' <span style="font-weight:400">5-wedding pack: ' + Math.max(0, packLeft()) + ' of 5 left.' + (packLeft() <= 0 ? ' <a href="' + esc(buyUrl('month')) + '" target="_blank" rel="noopener noreferrer" data-buy="1" data-plan="month">Go unlimited: first month free, then $5 a month</a>.' : '') + '</span>'
          : PRO.kind === 'year' ? ' <span style="font-weight:400">Studio plan' + (PRO.until ? (PRO.trial ? ', free trial until ' : ', paid until ') + esc(String(PRO.until).slice(0, 10)) : '') + '.</span>' : '')
       + '</p>'
       + '<div class="row"><div><label for="studioIn">Studio name</label><input type="text" id="studioIn" value="'+esc(PRO.studio)+'" autocomplete="off"></div>'
@@ -1050,11 +1134,17 @@ document.addEventListener('click', function(e){
   var t = e.target.closest('button'); if(!t) return;
   var d = t.dataset;
   if(d.add){
-    var s = d.add, nm = $('nm_'+s).value.trim();
-    if(!nm){ $('nm_'+s).focus(); say('Type a name first'); return; }
+    var s = d.add, nm = $('nm_'+s).value.trim(), sn = $('sideNote_'+s);
+    if(!nm){ if(sn) sn.textContent = 'Type a name first.'; $('nm_'+s).focus(); say('Type a name first'); return; }
+    if(sn) sn.textContent = '';
     if(!S.people.length) track('tool-start');
     S.people.push({id:uid('p'), name:nm, side:s, role:$('rl_'+s).value, first:$('fs_'+s).checked});
     changed(true); $('nm_'+s).focus(); say(nm+' added'); return;
+  }
+  if(d.done){
+    var sid = d.done;
+    if(DONE[sid]) delete DONE[sid]; else DONE[sid] = 1;
+    renderSheet(); say(DONE[sid] ? 'Photo checked off' : 'Photo unchecked'); return;
   }
   if(d.del){ var p = person(d.del); S.people = S.people.filter(function(x){ return x.id!==d.del; });
     S.apart = S.apart.filter(function(pr){ return pr[0]!==d.del && pr[1]!==d.del; });
@@ -1078,26 +1168,51 @@ document.addEventListener('change', function(e){
 });
 document.addEventListener('keydown', function(e){
   if(e.key==='Enter' && e.target.id && /^nm_[ab]$/.test(e.target.id)){ e.preventDefault(); document.querySelector('[data-add="'+e.target.id.slice(3)+'"]').click(); }
+  if(e.key==='Enter' && e.target.id==='licKey'){ e.preventDefault(); var b = $('btnLic'); if(b && !b.disabled) b.click(); }
+  if(e.key==='Enter' && e.target.id==='customLabel'){ e.preventDefault(); $('btnCustom').click(); }
 });
 $('nameA').addEventListener('input', function(){ S.a = this.value; rebuild(); save(); renderSides(); renderApart(); renderShots(); renderSheet(); renderEx(); uCheck(); });
 $('nameB').addEventListener('input', function(){ S.b = this.value; rebuild(); save(); renderSides(); renderApart(); renderShots(); renderSheet(); renderEx(); uCheck(); });
 $('startTime').addEventListener('input', function(){ S.start = this.value; save(); renderSheet(); });
-$('perShot').addEventListener('input', function(){ S.per = Math.max(0.5, +this.value||2); save(); renderSheet(); });
+$('perShot').addEventListener('input', function(){ var v = parseFloat(this.value); S.per = isFinite(v) && v > 0 ? Math.min(30, Math.max(0.5, v)) : 2; save(); renderSheet(); });
+$('perShot').addEventListener('blur', function(){ this.value = S.per || 2; });
+$('btnResetDone').addEventListener('click', function(){ DONE = {}; renderSheet(); say('Checkmarks cleared'); });
 $('btnApart').addEventListener('click', function(){
-  var a = $('apartA').value, b = $('apartB').value;
-  if(!a || !b || a===b){ say('Choose two different people'); return; }
-  if(!S.apart.some(function(pr){ return (pr[0]===a&&pr[1]===b)||(pr[0]===b&&pr[1]===a); })) S.apart.push([a,b]);
+  var a = $('apartA').value, b = $('apartB').value, an = $('apartNote');
+  if(!a || !b || a===b){ an.textContent = 'Choose two different people to keep apart.'; say('Choose two different people'); return; }
+  if(S.apart.some(function(pr){ return (pr[0]===a&&pr[1]===b)||(pr[0]===b&&pr[1]===a); })){ an.textContent = pname(a)+' and '+pname(b)+' are already kept apart.'; return; }
+  an.textContent = '';
+  S.apart.push([a,b]);
   changed(true); say(pname(a)+' and '+pname(b)+' will be kept apart');
 });
-$('btnOrder').addEventListener('click', function(){ track('order-made'); optimize(); save(); renderShots(); renderSheet(); say('Photos put in the best order'); });
-$('btnRebuild').addEventListener('click', function(){ S.disabled = {}; S.pick = {}; S.shots = S.shots.filter(function(s){ return s.custom; }); changed(true); say('Photo list suggested again'); });
+$('btnOrder').addEventListener('click', function(){
+  var act = activeShots(), on = $('orderNote');
+  if(act.length < 2){ on.textContent = 'Add at least 2 photos to put them in order.'; say('Add at least 2 photos first'); return; }
+  var before = countMoves(runSheet()), beforeIds = act.map(function(s){ return s.id; }).join(',');
+  track('order-made'); optimize(); save(); renderShots(); renderSheet();
+  var after = countMoves(runSheet()), afterIds = activeShots().map(function(s){ return s.id; }).join(',');
+  if(beforeIds === afterIds) on.textContent = 'Already in the best order (' + after + ' walk-ons and walk-offs).';
+  else if(after < before) on.textContent = 'Best order applied — cut walk-ons and walk-offs from ' + before + ' to ' + after + '.';
+  else on.textContent = 'Best order applied (' + after + ' walk-ons and walk-offs, letting priority people finish sooner).';
+  say('Photos put in the best order');
+});
+$('btnRebuild').addEventListener('click', function(){
+  var on = $('orderNote');
+  if(!S.people.length){ on.textContent = 'Add family members in step 02 first.'; return; }
+  S.disabled = {}; S.pick = {}; S.shots = S.shots.filter(function(s){ return s.custom; }); changed(true);
+  on.textContent = 'Suggested photo list restored and put in the best order.';
+  say('Photo list suggested again');
+});
 $('btnCustom').addEventListener('click', function(){
   var m = Array.prototype.slice.call($('customMembers').querySelectorAll('input:checked')).map(function(x){ return x.value; });
   var label = $('customLabel').value.trim() || 'Extra photo';
-  var a = $('customA').checked, b = $('customB').checked;
-  if(!m.length && !(a||b)){ say('Pick at least one person'); return; }
+  var a = $('customA').checked, b = $('customB').checked, cn = $('customNote');
+  if(!m.length && !(a||b)){ cn.textContent = 'Pick at least one person for this photo.'; say('Pick at least one person'); return; }
+  var clash = S.apart.filter(function(pr){ return m.indexOf(pr[0])>=0 && m.indexOf(pr[1])>=0; });
   S.shots.push({id:uid('c'), label:label, members:m, a:a, b:b, custom:true});
-  $('customLabel').value=''; changed(false); say('Photo added');
+  $('customLabel').value=''; changed(false);
+  cn.textContent = clash.length ? 'Added "' + label + '". Note: ' + clash.map(function(pr){ return pname(pr[0]) + ' and ' + pname(pr[1]); }).join(', ') + ' are marked Keep apart.' : '';
+  say('Photo added');
 });
 function nudge(msg){
   if(isPro()) return;
@@ -1106,7 +1221,11 @@ function nudge(msg){
   n.hidden = false;
   n.innerHTML = '<b>Photographers:</b> ' + esc(msg) + ' <a href="#proSection">See Pro: first month free</a>';
 }
-$('btnPrint').addEventListener('click', function(){ usePack(); renderSheet(); track('export-print'); uExport(); window.print(); nudge('put your studio name and logo on these cards.'); });
+$('btnPrint').addEventListener('click', function(){
+  var rows = runSheet();
+  if(!rows.length){ $('shareNote').textContent = 'Add your family first, then print the call cards.'; return; }
+  usePack(); renderSheet(); track('export-print'); uExport(); window.print(); nudge('put your studio name and logo on these cards.');
+});
 /* The couple sends the finished list to their photographer, who is the one Pro is for. Phone: the system share sheet; otherwise copy. */
 $('btnPhotog').addEventListener('click', function(){
   var rows = runSheet();
@@ -1126,6 +1245,8 @@ $('btnPhotog').addEventListener('click', function(){
   });
 });
 $('btnShare').addEventListener('click', function(){
+  var rows = runSheet();
+  if(!rows.length){ $('shareNote').textContent = 'Add your family first, then copy a share link.'; return; }
   usePack();
   shareLink(null, 'share').then(function(url){
     var done = function(){ $('shareNote').textContent = 'Link copied. Anyone who opens it sees this exact list (nothing is uploaded; the list lives inside the link).'; track('export-share'); uExport(); nudge('send every couple a link with your studio name, and save your weddings on this device.'); };
@@ -1134,26 +1255,55 @@ $('btnShare').addEventListener('click', function(){
   });
 });
 $('btnCopyText').addEventListener('click', function(){
+  var rows = runSheet();
+  if(!rows.length){ $('shareNote').textContent = 'Add your family first, then copy the run sheet.'; return; }
   usePack();
-  var rows = runSheet(), txt = 'Family photos - '+nameA()+' & '+nameB()+'\n';
+  var txt = 'Family photos - '+nameA()+' & '+nameB()+'\n';
   rows.forEach(function(r){
     txt += '\n#'+(r.k+1)+' '+clock(r.k)+' - '+r.shot.label+'\n  In photo: '+names(r.frame)+'\n';
     if(r.k>0 && r.inn.length) txt += '  Step in: '+names(r.inn)+'\n';
     if(r.out.length) txt += '  Step out: '+names(r.out)+'\n';
     if(r.free.length) txt += '  Free to go: '+names(r.free)+'\n';
+    if(r.next.length) txt += '  Call next: '+names(r.next)+'\n';
   });
   if(!isPro()) txt += '\nMade with Family Formals Planner, free at '+SITE+'?via=text\nPhotographers: put your studio logo on these cards: '+SITE+'?for=pro&via=text\n';
   else txt += '\n'+(PRO.studio ? PRO.studio+' - ' : '')+'planned with Family Formals: '+SITE+'?via=text-pro\n';   // 11-24 user: Pro keeps one small credit line
   var ok = function(){ $('shareNote').textContent = 'Run sheet copied as text.'; uExport(); };
   if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, function(){ prompt('Copy:', txt); }); else prompt('Copy:', txt);
 });
+$('btnCsv').addEventListener('click', function(){
+  var rows = runSheet();
+  if(!rows.length){ $('shareNote').textContent = 'Add your family first, then download the CSV.'; return; }
+  usePack();
+  var lines = [['Shot #','Time','Photo','In Photo','Step In','Step Out','Free To Go','Call Next'].map(csvCell).join(',')];
+  rows.forEach(function(r){
+    lines.push([
+      r.k + 1,
+      clock(r.k),
+      r.shot.label,
+      names(r.frame),
+      r.k > 0 ? names(r.inn) : '',
+      names(r.out),
+      names(r.free),
+      names(r.next)
+    ].map(csvCell).join(','));
+  });
+  var slug = (nameA() + '-' + nameB()).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'wedding';
+  var blob = new Blob([lines.join('\r\n') + '\r\n'], {type:'text/csv;charset=utf-8'});
+  var a = document.createElement('a'), u = URL.createObjectURL(blob);
+  a.href = u; a.download = 'family-photos-' + slug + '.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(u); }, 1000);
+  $('shareNote').textContent = 'CSV downloaded for ' + rows.length + ' photos.';
+  uExport(); nudge('put your studio name and logo on printed cards, and save every couple\'s wedding on this device.');
+});
 $('btnClear').addEventListener('click', function(){
   if(!confirm('Clear everything and start over?')) return;
-  var keepStudio = S.studio; S = blank(); S.studio = keepStudio; history.replaceState(null,'',location.href.split('#')[0]); save(); renderAll(); say('Cleared');
+  var keepStudio = S.studio; DONE = {}; S = blank(); S.studio = keepStudio; $('orderNote').textContent = ''; $('apartNote').textContent = ''; $('customNote').textContent = ''; $('shareNote').textContent = ''; history.replaceState(null,'',location.href.split('#')[0]); save(); renderAll(); say('Cleared');
 });
 $('btnExample').addEventListener('click', function(){
   if((S.people.length || unsaved()) && !confirm('Replace what you have with the example family?')) return;
-  var keepSt = S.studio; S = blank(); S.studio = keepSt; S.a = 'Emma'; S.b = 'James';
+  var keepSt = S.studio; DONE = {}; S = blank(); S.studio = keepSt; S.a = 'Emma'; S.b = 'James'; $('orderNote').textContent = ''; $('apartNote').textContent = ''; $('customNote').textContent = ''; $('shareNote').textContent = '';
   function P(name, side, role, first){ var id = uid('p'); S.people.push({id:id,name:name,side:side,role:role,first:!!first}); return id; }
   var carol = P('Carol (mom)','a','parent'), rick = P('Rick (dad)','a','parent'), linda = P('Linda (dad\'s wife)','a','stepparent');
   P('Grandma June','a','grandparent',true); P('Kate (sister)','a','sibling'); P('Tom (Kate\'s husband)','a','sibPartner');
@@ -1170,7 +1320,7 @@ $('btnExample').addEventListener('click', function(){
 document.addEventListener('click', function(e){
   if(!e.target.closest('[data-mine]')) return;
   if(!isEx()){ renderAll(); return; }   // a stale button (the list changed since it was drawn): just redraw
-  var k = S.studio; S = blank(); S.studio = k; history.replaceState(null,'',location.href.split('#')[0]); save(); renderAll();
+  var k = S.studio; DONE = {}; S = blank(); S.studio = k; $('orderNote').textContent = ''; $('apartNote').textContent = ''; $('customNote').textContent = ''; $('shareNote').textContent = ''; history.replaceState(null,'',location.href.split('#')[0]); save(); renderAll();
   $('plan').scrollIntoView(); $('nameA').focus(); say('Example cleared');
 });
 /* 12-19 (F2): "Enter your code" in the letter note goes to the existing gift code box (btnLic -> checkGift, unchanged) */
@@ -1189,7 +1339,7 @@ document.addEventListener('click', function(e){
   var t = e.target.closest('button'); if(!t) return;
   if(t.id==='btnLic'){
     var k = $('licKey').value.trim();
-    if(!k){ $('licKey').focus(); return; }
+    if(!k){ $('licNote').textContent = 'Enter your gift code or the email you paid with first.'; $('licKey').focus(); return; }
     $('licNote').textContent = 'Checking…'; t.disabled = true;
     if(k.indexOf('@') < 0){
       checkGift(k).then(function(ok){
@@ -1227,7 +1377,7 @@ document.addEventListener('click', function(e){
     var msg = setWeddings(w) ? 'Saved "'+title+'".' : 'Could not save (browser storage is full or blocked).';
     renderPro(); $('proNote').textContent = msg; say(msg); return;
   }
-  if(t.id==='btnNewW'){ if(unsaved() && !confirm('Start a new wedding? Your changes to ' + coupleNow() + ' are not saved and will be lost. (Cancel, then press "Save this wedding" to keep them.)')) return; S = blank(); save(); renderAll(); return; }
+  if(t.id==='btnNewW'){ if(unsaved() && !confirm('Start a new wedding? Your changes to ' + coupleNow() + ' are not saved and will be lost. (Cancel, then press "Save this wedding" to keep them.)')) return; DONE = {}; S = blank(); save(); renderAll(); return; }
   if(t.dataset.openw){ var x = getWeddings()[+t.dataset.openw]; if(x){
     if(unsaved() && !confirm('Open ' + x.title + '? Your changes to ' + coupleNow() + ' are not saved and will be lost.' + (isPro() ? ' (Cancel, then press "Save this wedding" to keep them.)' : ' (Cancel, then press "Copy share link" to keep them.)'))) return;
     adopt(x.data); S.studio = ''; S.wid = x.id || ''; if(!x.id){ var wl = getWeddings(), xo = wl[+t.dataset.openw]; if(xo && xo.title === x.title){ xo.id = S.wid = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); setWeddings(wl); } }
@@ -1240,8 +1390,10 @@ document.addEventListener('input', function(e){
 document.addEventListener('change', function(e){
   if(e.target.id==='logoIn' && e.target.files && e.target.files[0]){
     var f = e.target.files[0], rd = new FileReader();
+    rd.onerror = function(){ var pn = $('proNote'); if(pn) pn.textContent = 'Could not read that image file. Try a PNG or JPG logo.'; };
     rd.onload = function(){
       var img = new Image();
+      img.onerror = function(){ var pn = $('proNote'); if(pn) pn.textContent = 'That file could not be loaded as an image. Try a PNG or JPG logo.'; };
       img.onload = function(){
         var sc = Math.min(1, 400/Math.max(img.width, img.height)), c = document.createElement('canvas');
         c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
@@ -1378,7 +1530,7 @@ readHash().then(function(o){
       n.innerHTML = '<p style="margin:0 0 8px"><b>' + esc(nameA()) + ' &amp; ' + esc(nameB()) + ' sent you their family photo list.</b> '
         + rows.length + ' photos, done by about ' + clock(rows.length) + '. Scroll down for every photo: who steps in, who steps out, who can leave.</p>'
         + '<p style="margin:0 0 12px">Photographers: send every couple a link with your studio name, and the call cards they print carry your logo. Pro is free for the first month, then $5 a month. Cancel any time.</p>'
-        + '<p style="margin:0">' + '<a class="btn primary" href="#proSection">See Pro: first month free</a> ' + '<a class="btn" href="#proSection">What Pro does</a></p>';
+        + '<p style="margin:0">' + '<a class="btn primary" href="#proSection">See Pro: first month free</a> ' + '<a class="btn" href="#sheet">Jump to the photo order</a></p>';
       /* first thing they see: in the hero, in place of the couple's "see an example / start" buttons */
       var hero = document.querySelector('.hero > div'), cta = hero && hero.querySelector('.cta');
       if(cta){ hero.insertBefore(n, cta); cta.style.display = 'none'; var pf = hero.querySelector('.facts'); if(pf) pf.style.display = 'none'; }

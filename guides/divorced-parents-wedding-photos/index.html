@@ -24,8 +24,8 @@
 :root{
   --paper:#F5EFE4; --card:#FFFCF6; --ink:#1F1A2B; --ink2:#3F3850; --line:#E2D6C2; --rule:#CDBFA6;
   --rose:#9E3D4A; --roseSoft:#F4E2DF; --slate:#3D5D7C; --slateSoft:#E1E9F0;
-  --gold:#9A6F22; --goldSoft:#F3E7CC; --ok:#2B6646; --okSoft:#E0EEE4; --out:#9A4A23; --outSoft:#F6E6DA;
-  --film:#1C1823; --filmEdge:#2B2533; --filmInk:#F4EDE1; --focus:#2C5BD0;
+  --gold:#855E19; --goldSoft:#F3E7CC; --ok:#2B6646; --okSoft:#E0EEE4; --out:#9A4A23; --outSoft:#F6E6DA;
+  --film:#1C1823; --filmEdge:#2B2533; --filmInk:#F4EDE1; --focus:#2C5BD0; --btnOnAccent:#FFFFFF;
   --display:"Fraunces", Georgia, "Times New Roman", serif;
   --body:"Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --r:14px;
@@ -35,14 +35,14 @@
     --paper:#14111A; --card:#1E1926; --ink:#F2ECE2; --ink2:#DCD3C6; --line:#352D40; --rule:#4A4056;
     --rose:#E58E99; --roseSoft:#3A2430; --slate:#93B5D8; --slateSoft:#1D2A38;
     --gold:#E2BA68; --goldSoft:#362B17; --ok:#86D3A5; --okSoft:#163020; --out:#F2A57D; --outSoft:#3A2419;
-    --film:#08070B; --filmEdge:#4A4056; --filmInk:#CFC6B8; --focus:#8FB0FF;
+    --film:#08070B; --filmEdge:#4A4056; --filmInk:#CFC6B8; --focus:#8FB0FF; --btnOnAccent:#14111A;
   }
 }
 :root[data-theme="dark"]{
   --paper:#14111A; --card:#1E1926; --ink:#F2ECE2; --ink2:#DCD3C6; --line:#352D40; --rule:#4A4056;
   --rose:#E58E99; --roseSoft:#3A2430; --slate:#93B5D8; --slateSoft:#1D2A38;
   --gold:#E2BA68; --goldSoft:#362B17; --ok:#86D3A5; --okSoft:#163020; --out:#F2A57D; --outSoft:#3A2419;
-  --film:#08070B; --filmEdge:#4A4056; --filmInk:#CFC6B8; --focus:#8FB0FF;
+  --film:#08070B; --filmEdge:#4A4056; --filmInk:#CFC6B8; --focus:#8FB0FF; --btnOnAccent:#14111A;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -51,19 +51,23 @@ body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.65 var(--body
 a{color:var(--ink);text-underline-offset:3px;text-decoration-thickness:1.5px}
 a:hover{color:var(--rose)}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip-link{position:absolute;left:-9999px;top:12px;z-index:1000;background:var(--ink);color:var(--paper);font-weight:600;font-size:15px;padding:12px 18px;border-radius:999px;text-decoration:none}
+.skip-link:focus,.skip-link:focus-visible{left:16px}
+main{min-width:0}
 .top{display:flex;align-items:center;justify-content:space-between;padding:18px 0;gap:12px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;font:600 20px/1 var(--display);letter-spacing:-.01em;text-decoration:none;color:var(--ink);white-space:nowrap}
+.brand{display:flex;align-items:center;gap:10px;font:600 20px/1 var(--display);letter-spacing:-.01em;text-decoration:none;color:var(--ink);white-space:nowrap;min-height:44px}
 .topnav{display:flex;align-items:center;gap:16px}
-.topnav .plain{font-weight:600;font-size:15px;text-decoration:none}
+.topnav .plain{font-weight:600;font-size:15px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
 .topnav .plain:hover{text-decoration:underline}
-.toplink{font-weight:600;font-size:15px;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:999px;padding:7px 14px;white-space:nowrap}
+.toplink{font-weight:600;font-size:15px;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:999px;padding:8px 16px;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
 .toplink:hover{background:var(--ink);color:var(--paper)}
 .short{display:none}
-@media (max-width:480px){.brand{font-size:18px;gap:8px}.toplink{font-size:14px;padding:6px 11px}.topnav{gap:12px}.top{flex-wrap:nowrap}.long{display:none}.short{display:inline}h1{letter-spacing:-.012em}}
+@media (max-width:480px){.brand{font-size:18px;gap:8px}.toplink{font-size:14px;padding:8px 13px}.topnav{gap:12px}.top{flex-wrap:nowrap}.long{display:none}.short{display:inline}h1{letter-spacing:-.012em}}
 .btn{font:600 16px/1.2 var(--body);min-height:48px;padding:12px 22px;border-radius:999px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn:hover{background:var(--ink);color:var(--paper)}
 .btn.primary{background:var(--ink);color:var(--paper)}
-.btn.primary:hover{background:var(--rose);border-color:var(--rose);color:#fff}
+.btn.primary:hover{background:var(--rose);border-color:var(--rose);color:var(--btnOnAccent)}
 .crumbs{font-size:15px;margin:4px 0 0}
 .crumbs a{font-weight:600}
 .head{padding:18px 0 34px;max-width:820px}
@@ -136,7 +140,7 @@ aside.side{position:sticky;top:20px;display:grid;gap:18px}
 .mini .btn{width:100%}
 .mini .facts{margin-top:12px;font-size:14px}
 .glist{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.glist a{display:block;padding:9px 12px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15.5px;line-height:1.35}
+.glist a{display:flex;align-items:center;min-height:44px;padding:9px 12px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15.5px;line-height:1.35}
 .glist a:hover{background:var(--card);color:var(--ink)}
 .glist a[aria-current]{background:var(--card);border-left:4px solid var(--gold)}
 .glist-h{font:600 18px/1.2 var(--display);margin:0 0 6px 12px}
@@ -150,7 +154,7 @@ footer{margin-top:60px;padding:30px 0 56px;border-top:1.5px solid var(--line);fo
 footer p{margin:0;max-width:44em}
 @media print{
   body{background:#fff;color:#000;font:12pt/1.5 Georgia,serif}
-  .top,aside.side,.plan,.cta,footer,.more{display:none !important}
+  .skip-link,.top,aside.side,.plan,.cta,footer,.more{display:none !important}
   .layout{display:block;border:0;padding:0}
   .film{background:#fff;border:1px solid #000;padding:8px}.film::before,.film::after{display:none}
   .pcard{border:1px solid #000;break-inside:avoid}
@@ -158,6 +162,7 @@ footer p{margin:0;max-width:44em}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 <div class="wrap">
   <nav class="top" aria-label="Site">
     <a class="brand" href="https://samsbench.com/family-formals/?via=guide-divorced"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="17" r="9.5" fill="none" stroke="var(--rose)" stroke-width="3"/><circle cx="21" cy="17" r="9.5" fill="none" stroke="var(--gold)" stroke-width="3"/></svg> Family Formals</a>
@@ -169,7 +174,7 @@ footer p{margin:0;max-width:44em}
     <div class="cta"><a class="btn primary" href="https://samsbench.com/family-formals/?via=guide-divorced">Plan my family photos</a><p class="facts"><span>Free</span><span>No sign-up</span><span>Works on a phone</span></p></div>
   </header>
   <div class="layout">
-  <article class="doc">
+  <main id="main"><article class="doc">
 
 <h2>The rule: one photo with each parent, not one with both</h2>
 <p>If your parents are divorced and would rather not stand side by side, every group that would put them together becomes two groups. "Couple with Emma's parents" becomes "Couple with Emma's parents, with Carol" and "Couple with Emma's parents, with Rick and Linda". Everyone else in the group (grandparents, a sister, her husband and kids) stays in both versions. You lose nothing; you gain a second frame.</p>
@@ -179,7 +184,7 @@ footer p{margin:0;max-width:44em}
 <h2>What it adds to the list</h2>
 <p>Splitting groups adds photos, and photos add minutes. These are the counts the Family Formals planner gives for three real-shaped families at its default of 2 minutes per photo:</p>
 <div class="tbl"><table>
-<thead><tr><th>Family</th><th class="n">Parents together</th><th class="n">Kept apart</th></tr></thead>
+<thead><tr><th scope="col">Family</th><th scope="col" class="n">Parents together</th><th scope="col" class="n">Kept apart</th></tr></thead>
 <tbody>
 <tr><td>Parents and one sibling on each side (6 relatives), one divorced pair</td><td class="n">7 photos, 14 min</td><td class="n"><b>11 photos, 22 min</b></td></tr>
 <tr><td>The planner's example family: 16 relatives, a grandparent each side, aunts, cousins; the bride's dad has remarried</td><td class="n">13 photos, 26 min</td><td class="n"><b>19 photos, 38 min</b></td></tr>
@@ -229,7 +234,7 @@ footer p{margin:0;max-width:44em}
 
 <h2 id="faq">Questions</h2><div class="faq"><div><h3>Do divorced parents have to be in a photo together at the wedding?</h3><p>No. The usual way around it is one photo with each parent instead of one with both. Every group they would share, such as the couple with parents and siblings, is taken twice, once with each parent. If they get along and both want a photo together, take one.</p></div><div><h3>Where should a step-parent stand in wedding family photos?</h3><p>Next to the parent they came with, on that parent's outside, so each parent stands beside their own child. If you keep divorced parents apart, add the step-parent to the keep-apart list too, or they can end up in the other parent's photo.</p></div><div><h3>How much longer do family photos take with divorced parents?</h3><p>In the Family Formals planner, keeping one divorced pair apart added 4 to 6 photos, about 8 to 12 minutes at 2 minutes per photo. With both sets of parents divorced, an 8-person family went from 9 photos to 19, from about 18 minutes to 38.</p></div><div><h3>What if my divorced parents get along?</h3><p>Then don't keep them apart. Ask each of them privately first. If both are happy to stand together, you get the shorter list: in our smallest example, 7 photos instead of 11.</p></div></div>
 <h2>Keep reading</h2><ul class="more"><li><a href="../blended-family-wedding-photos/"><b>Blended families and step-parents</b><span>Three setups for remarried parents, with the photo count for each.</span></a></li><li><a href="../family-photo-wrangler/"><b>Who calls names (the wrangler)</b><span>Who to pick, what card to hand them, and what they say.</span></a></li><li><a href="../how-long-do-wedding-family-photos-take/"><b>How long family photos take</b><span>Minutes per photo, and four worked families from 14 to 38 minutes.</span></a></li></ul>
-  </article>
+  </article></main>
   <aside class="side">
     <div class="mini">
       <h2>Your family, in order</h2>

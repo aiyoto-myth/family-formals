@@ -22,8 +22,8 @@
 :root{
   --paper:#F5EFE4; --card:#FFFCF6; --ink:#1F1A2B; --ink2:#3F3850; --line:#E2D6C2; --rule:#CDBFA6;
   --rose:#9E3D4A; --roseSoft:#F4E2DF; --slate:#3D5D7C; --slateSoft:#E1E9F0;
-  --gold:#9A6F22; --goldSoft:#F3E7CC; --ok:#2B6646; --okSoft:#E0EEE4; --out:#9A4A23; --outSoft:#F6E6DA;
-  --film:#1C1823; --filmEdge:#2B2533; --filmInk:#F4EDE1; --focus:#2C5BD0;
+  --gold:#855E19; --goldSoft:#F3E7CC; --ok:#2B6646; --okSoft:#E0EEE4; --out:#9A4A23; --outSoft:#F6E6DA;
+  --film:#1C1823; --filmEdge:#2B2533; --filmInk:#F4EDE1; --focus:#2C5BD0; --btnOnAccent:#FFFFFF;
   --display:"Fraunces", Georgia, "Times New Roman", serif;
   --body:"Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --r:14px;
@@ -33,14 +33,14 @@
     --paper:#14111A; --card:#1E1926; --ink:#F2ECE2; --ink2:#DCD3C6; --line:#352D40; --rule:#4A4056;
     --rose:#E58E99; --roseSoft:#3A2430; --slate:#93B5D8; --slateSoft:#1D2A38;
     --gold:#E2BA68; --goldSoft:#362B17; --ok:#86D3A5; --okSoft:#163020; --out:#F2A57D; --outSoft:#3A2419;
-    --film:#08070B; --filmEdge:#4A4056; --filmInk:#CFC6B8; --focus:#8FB0FF;
+    --film:#08070B; --filmEdge:#4A4056; --filmInk:#CFC6B8; --focus:#8FB0FF; --btnOnAccent:#14111A;
   }
 }
 :root[data-theme="dark"]{
   --paper:#14111A; --card:#1E1926; --ink:#F2ECE2; --ink2:#DCD3C6; --line:#352D40; --rule:#4A4056;
   --rose:#E58E99; --roseSoft:#3A2430; --slate:#93B5D8; --slateSoft:#1D2A38;
   --gold:#E2BA68; --goldSoft:#362B17; --ok:#86D3A5; --okSoft:#163020; --out:#F2A57D; --outSoft:#3A2419;
-  --film:#08070B; --filmEdge:#4A4056; --filmInk:#CFC6B8; --focus:#8FB0FF;
+  --film:#08070B; --filmEdge:#4A4056; --filmInk:#CFC6B8; --focus:#8FB0FF; --btnOnAccent:#14111A;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -49,15 +49,17 @@ body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 var(--body
 a{color:var(--ink);text-underline-offset:3px}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip-link{position:absolute;left:-9999px;top:12px;z-index:1000;background:var(--ink);color:var(--paper);font-weight:600;font-size:15px;padding:12px 18px;border-radius:999px;text-decoration:none}
+.skip-link:focus,.skip-link:focus-visible{left:16px}
 
 /* top bar */
 .top{display:flex;align-items:center;justify-content:space-between;padding:18px 0;gap:12px}
-.brand{display:flex;align-items:center;gap:10px;font:600 20px/1 var(--display);letter-spacing:-.01em;text-decoration:none;color:var(--ink)}
+.brand{display:flex;align-items:center;gap:10px;font:600 20px/1 var(--display);letter-spacing:-.01em;text-decoration:none;color:var(--ink);min-height:44px}
 .brand svg{flex:0 0 auto}
-.toplink{font-weight:600;font-size:15px;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:999px;padding:7px 14px}
+.toplink{font-weight:600;font-size:15px;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:999px;padding:8px 16px;min-height:44px;display:inline-flex;align-items:center}
 .toplink:hover{background:var(--ink);color:var(--paper)}
 .brand,.toplink,.tag button{white-space:nowrap}
-@media (max-width:420px){.brand{font-size:18px;gap:8px}.toplink{font-size:14px;padding:6px 11px}}
+@media (max-width:420px){.brand{font-size:18px;gap:8px}.toplink{font-size:14px;padding:8px 13px}}
 .tag{flex-wrap:wrap}
 
 /* hero */
@@ -74,12 +76,13 @@ h1 em{font-style:italic;font-weight:500;color:var(--rose)}
 button,.btn{font:600 16px/1.2 var(--body);min-height:46px;padding:12px 20px;border-radius:999px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 button:hover,.btn:hover{background:var(--ink);color:var(--paper)}
 button.primary,.btn.primary{background:var(--ink);color:var(--paper)}
-button.primary:hover,.btn.primary:hover{background:var(--rose);border-color:var(--rose);color:#fff}
-button.gold{background:var(--gold);border-color:var(--gold);color:#1A1406}
-button.gold:hover{filter:brightness(1.07);background:var(--gold);color:#1A1406}
-button.small{min-height:36px;padding:6px 12px;font-size:14px}
-button.icon{min-width:38px;min-height:38px;padding:4px;border-radius:50%;font-size:16px}
-button:disabled{opacity:.4;cursor:not-allowed}
+button.primary:hover,.btn.primary:hover{background:var(--rose);border-color:var(--rose);color:var(--btnOnAccent)}
+button.gold{background:var(--gold);border-color:var(--gold);color:var(--btnOnAccent)}
+button.gold:hover{filter:brightness(1.07);background:var(--gold);color:var(--btnOnAccent)}
+button.small{min-height:40px;padding:8px 14px;font-size:14px}
+button.icon{min-width:40px;min-height:40px;padding:4px;border-radius:50%;font-size:16px}
+@media (max-width:640px){button.small{min-height:44px}button.icon{min-width:44px;min-height:44px}}
+button:disabled{opacity:.48;cursor:not-allowed}
 button:disabled:hover{background:transparent;color:var(--ink)}
 label{display:block;font-weight:600;font-size:14px;margin:0 0 6px}
 input[type=text],input[type=email],input[type=time],input[type=number],select{font:500 17px var(--body);width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--rule);border-radius:10px;background:var(--card);color:var(--ink)}
@@ -93,6 +96,7 @@ input:focus,select:focus{border-color:var(--ink);outline:none;box-shadow:0 0 0 3
 .chap-head{display:grid;grid-template-columns:86px 1fr;gap:6px 18px;align-items:baseline;margin-bottom:22px}
 @media (max-width:640px){.chap-head{grid-template-columns:1fr}}
 .chap-no{font:500 54px/1 var(--display);color:var(--gold);font-variation-settings:"opsz" 144;letter-spacing:-.03em}
+.chap-title{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 h2{font:600 clamp(28px,3.4vw,38px)/1.1 var(--display);letter-spacing:-.02em;margin:0}
 .chap-sub{grid-column:2;margin:6px 0 0;font-size:17px;max-width:44em}
 @media (max-width:640px){.chap-sub{grid-column:1}}
@@ -116,8 +120,8 @@ h2{font:600 clamp(28px,3.4vw,38px)/1.1 var(--display);letter-spacing:-.02em;marg
 .first-toggle input{width:20px;height:20px;accent-color:var(--rose)}
 .side.b .first-toggle input{accent-color:var(--slate)}
 .side .add{width:100%;margin-top:4px}
-.side.a .add{background:var(--rose);border-color:var(--rose);color:#fff}
-.side.b .add{background:var(--slate);border-color:var(--slate);color:#fff}
+.side.a .add{background:var(--rose);border-color:var(--rose);color:var(--btnOnAccent)}
+.side.b .add{background:var(--slate);border-color:var(--slate);color:var(--btnOnAccent)}
 .side .add:hover{filter:brightness(1.08)}
 .tags{list-style:none;padding:0;margin:16px 0 0;display:flex;flex-direction:column;gap:8px}
 .tag{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:10px;background:var(--roseSoft);border-left:4px solid var(--rose)}
@@ -161,9 +165,9 @@ li.off .sn{color:var(--ink2);font-size:22px}
   .moves{justify-content:flex-end}
 }
 details.custom{margin-top:16px;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:14px 18px}
-details.custom summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}
+details.custom summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .memberpick{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 14px}
-.memberpick label{display:flex;gap:8px;align-items:center;font-weight:500;margin:0;min-height:34px}
+.memberpick label{display:flex;gap:8px;align-items:center;font-weight:500;margin:0;min-height:44px}
 .memberpick input{width:19px;height:19px}
 
 /* the day: stats + film strip */
@@ -195,9 +199,10 @@ details.custom summary{cursor:pointer;font-weight:600;min-height:32px;display:fl
 .line.out .k{color:var(--out)}
 .line.free{background:var(--okSoft);border-radius:8px;padding:5px 8px;margin-top:8px}
 .line.free .k{color:var(--ok)}
-.pcard.is-done{opacity:.62}
+.pcard.is-done{background:var(--paper);box-shadow:inset 0 0 0 2px var(--ok)}
 .pcard.is-done .pt{text-decoration:line-through}
-.done-btn{min-height:30px;padding:4px 10px;font-size:13px;border-color:var(--rule);color:var(--ink2)}
+.done-btn{min-height:38px;padding:6px 12px;font-size:13.5px;border-color:var(--rule);color:var(--ink2)}
+@media (max-width:640px){.done-btn{min-height:44px;padding:8px 14px}}
 .pcard.is-done .done-btn{background:var(--okSoft);border-color:var(--ok);color:var(--ok)}
 .done-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border-radius:10px;background:var(--okSoft);border:1px solid var(--ok);font-size:15px;font-weight:600}
 .rel-list{list-style:none;padding:0;margin:12px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
@@ -256,13 +261,14 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
 }
 [hidden]{display:none!important}
 .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:20px 0 6px}
-.plan{border:1px solid var(--line, #ddd);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
-.plan.best{border-width:2px}
-.plan .pp{font-size:22px;font-weight:700}.plan .ps{font-size:14px;flex:1}
-.plan .btn{text-align:center;margin-top:6px}
+.plan{border:1.5px solid var(--line, #ddd);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px;background:var(--paper)}
+.plan.best{border:2px solid var(--gold)}
+.plan .pp{font-size:22px;font-weight:700}.plan .ps{font-size:14.5px;flex:1;color:var(--ink)}
+.plan .btn{text-align:center;margin-top:8px}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#plan">Skip to planner</a>
 <div class="wrap">
   <nav class="top" aria-label="Site">
     <a class="brand" href="#">
@@ -300,7 +306,7 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
   <div id="loadedNote" class="notice" hidden></div>
 
   <section class="chapter" aria-labelledby="h1s">
-    <div class="chap-head"><span class="chap-no" aria-hidden="true">01</span><h2 id="h1s">The couple <button type="button" class="small" id="btnClear" style="vertical-align:middle;margin-left:10px">Start over</button></h2></div>
+    <div class="chap-head"><span class="chap-no" aria-hidden="true">01</span><div class="chap-title"><h2 id="h1s">The couple</h2><button type="button" class="small" id="btnClear">Start over</button></div></div>
     <div class="invite">
       <p>The family photos of <input type="text" id="nameA" autocomplete="off" placeholder="Emma" aria-label="First partner's name"> &amp; <input type="text" id="nameB" autocomplete="off" placeholder="James" aria-label="Second partner's name"></p>
     </div>
@@ -331,7 +337,7 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
       <button type="button" id="btnRebuild">Suggest the list again</button>
     </div>
     <p class="order-note" id="orderNote" aria-live="polite"></p>
-    <div id="conflictNote"></div>
+    <div id="conflictNote" aria-live="polite"></div>
     <ol class="shots" id="shotList" aria-label="Photo list"></ol>
     <details class="custom" id="customBox">
       <summary>Add your own photo</summary>
@@ -360,7 +366,7 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
     </div>
     <div id="exampleNote" class="notice" hidden>This is the example family (Emma &amp; James). <button type="button" class="small" data-mine="1">Clear it and start with my family</button></div>
     <div class="stats" id="summary" aria-live="polite"></div>
-    <div class="done-bar" id="doneBar" hidden><span id="doneText"></span><button type="button" class="small" id="btnResetDone">Reset checkmarks</button></div>
+    <div class="done-bar" id="doneBar" hidden><span id="doneText" aria-live="polite"></span><button type="button" class="small" id="btnResetDone">Reset checkmarks</button></div>
     <div class="film"><div id="sheet"></div></div>
     <details class="custom" id="releaseBox" hidden>
       <summary>When is each person free to go?</summary>
@@ -411,13 +417,15 @@ footer{padding:36px 0 60px;border-top:1.5px solid var(--line);font-size:15px;dis
       <p>Yes, for couples and photographers. There is no sign-up and your family list is never uploaded: it stays on your device, and the share link carries the list inside the link. (The page counts visits anonymously, and Pro checks your purchase email when you unlock.) Photographers who use it at every wedding can get Pro for their studio logo on the cards, a link for each couple and weddings saved on their device (<a href="https://samsbench.com/my/#backup">with a backup file</a>).</p></div>
     </div>
   </section>
+</main>
 
+<div class="wrap">
   <footer>
     <span>Family Formals: the order is worked out so people leave as early as possible, people who need to go first are done first, and as few people as possible walk in and out between photos. You can still move any photo.</span>
     <span><a href="guides/">Guides: family photo lists, order and timing</a> · Questions or refunds: <a href="mailto:sam@samsbench.com">sam@samsbench.com</a></span>
     <span><a href="https://samsbench.com/">All tools at samsbench.com</a>: small tools that do one job each.</span>
   <span><a href="https://samsbench.com/privacy/">Privacy</a> · <a href="https://samsbench.com/terms/">Terms</a> · <a href="https://samsbench.com/refund/">Refunds (30 days)</a></span></footer>
-</main>
+</div>
 
 <div id="printSheet"></div>
 <p class="sr" id="live" aria-live="polite"></p>
@@ -1054,7 +1062,7 @@ function renderSheet(){
   }
   var brand = '';
   if(isPro() && (PRO.logo || PRO.studio)) brand = '<div style="display:flex;align-items:center;gap:12px;margin:0 0 8px">' + (PRO.logo ? '<img src="'+PRO.logo+'" alt="" style="max-height:60px;max-width:200px">' : '') + (PRO.studio ? '<b style="font-size:14pt">'+esc(PRO.studio)+'</b>' : '') + '</div>';
-  $('printSheet').innerHTML = brand + '<h1 style="font-size:20pt;margin:0 0 6px">Family photos · '+esc(nameA())+' &amp; '+esc(nameB())+'</h1>'
+  $('printSheet').innerHTML = brand + '<p style="font-size:20pt;font-weight:700;margin:0 0 6px">Family photos · '+esc(nameA())+' &amp; '+esc(nameB())+'</p>'
     + '<p style="margin:0 0 10px">'+rows.length+' photos · start '+clock(0)+' · done about '+clock(rows.length)+'</p>'
     + rows.map(function(r){
       return '<div class="pc"><div class="pc-head"><span>&#9744; <b class="n">#'+(r.k+1)+'</b> '+esc(r.shot.label)+'</span><span class="pc-time">'+clock(r.k)+'</span></div>'

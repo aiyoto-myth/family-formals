@@ -24,8 +24,8 @@
 :root{
   --paper:#F5EFE4; --card:#FFFCF6; --ink:#1F1A2B; --ink2:#3F3850; --line:#E2D6C2; --rule:#CDBFA6;
   --rose:#9E3D4A; --roseSoft:#F4E2DF; --slate:#3D5D7C; --slateSoft:#E1E9F0;
-  --gold:#9A6F22; --goldSoft:#F3E7CC; --ok:#2B6646; --okSoft:#E0EEE4; --out:#9A4A23; --outSoft:#F6E6DA;
-  --film:#1C1823; --filmEdge:#2B2533; --filmInk:#F4EDE1; --focus:#2C5BD0;
+  --gold:#855E19; --goldSoft:#F3E7CC; --ok:#2B6646; --okSoft:#E0EEE4; --out:#9A4A23; --outSoft:#F6E6DA;
+  --film:#1C1823; --filmEdge:#2B2533; --filmInk:#F4EDE1; --focus:#2C5BD0; --btnOnAccent:#FFFFFF;
   --display:"Fraunces", Georgia, "Times New Roman", serif;
   --body:"Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --r:14px;
@@ -35,14 +35,14 @@
     --paper:#14111A; --card:#1E1926; --ink:#F2ECE2; --ink2:#DCD3C6; --line:#352D40; --rule:#4A4056;
     --rose:#E58E99; --roseSoft:#3A2430; --slate:#93B5D8; --slateSoft:#1D2A38;
     --gold:#E2BA68; --goldSoft:#362B17; --ok:#86D3A5; --okSoft:#163020; --out:#F2A57D; --outSoft:#3A2419;
-    --film:#08070B; --filmEdge:#4A4056; --filmInk:#CFC6B8; --focus:#8FB0FF;
+    --film:#08070B; --filmEdge:#4A4056; --filmInk:#CFC6B8; --focus:#8FB0FF; --btnOnAccent:#14111A;
   }
 }
 :root[data-theme="dark"]{
   --paper:#14111A; --card:#1E1926; --ink:#F2ECE2; --ink2:#DCD3C6; --line:#352D40; --rule:#4A4056;
   --rose:#E58E99; --roseSoft:#3A2430; --slate:#93B5D8; --slateSoft:#1D2A38;
   --gold:#E2BA68; --goldSoft:#362B17; --ok:#86D3A5; --okSoft:#163020; --out:#F2A57D; --outSoft:#3A2419;
-  --film:#08070B; --filmEdge:#4A4056; --filmInk:#CFC6B8; --focus:#8FB0FF;
+  --film:#08070B; --filmEdge:#4A4056; --filmInk:#CFC6B8; --focus:#8FB0FF; --btnOnAccent:#14111A;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -51,19 +51,23 @@ body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.65 var(--body
 a{color:var(--ink);text-underline-offset:3px;text-decoration-thickness:1.5px}
 a:hover{color:var(--rose)}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip-link{position:absolute;left:-9999px;top:12px;z-index:1000;background:var(--ink);color:var(--paper);font-weight:600;font-size:15px;padding:12px 18px;border-radius:999px;text-decoration:none}
+.skip-link:focus,.skip-link:focus-visible{left:16px}
+main{min-width:0}
 .top{display:flex;align-items:center;justify-content:space-between;padding:18px 0;gap:12px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;font:600 20px/1 var(--display);letter-spacing:-.01em;text-decoration:none;color:var(--ink);white-space:nowrap}
+.brand{display:flex;align-items:center;gap:10px;font:600 20px/1 var(--display);letter-spacing:-.01em;text-decoration:none;color:var(--ink);white-space:nowrap;min-height:44px}
 .topnav{display:flex;align-items:center;gap:16px}
-.topnav .plain{font-weight:600;font-size:15px;text-decoration:none}
+.topnav .plain{font-weight:600;font-size:15px;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;padding:0 4px}
 .topnav .plain:hover{text-decoration:underline}
-.toplink{font-weight:600;font-size:15px;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:999px;padding:7px 14px;white-space:nowrap}
+.toplink{font-weight:600;font-size:15px;color:var(--ink);text-decoration:none;border:1.5px solid var(--ink);border-radius:999px;padding:8px 16px;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
 .toplink:hover{background:var(--ink);color:var(--paper)}
 .short{display:none}
-@media (max-width:480px){.brand{font-size:18px;gap:8px}.toplink{font-size:14px;padding:6px 11px}.topnav{gap:12px}.top{flex-wrap:nowrap}.long{display:none}.short{display:inline}h1{letter-spacing:-.012em}}
+@media (max-width:480px){.brand{font-size:18px;gap:8px}.toplink{font-size:14px;padding:8px 13px}.topnav{gap:12px}.top{flex-wrap:nowrap}.long{display:none}.short{display:inline}h1{letter-spacing:-.012em}}
 .btn{font:600 16px/1.2 var(--body);min-height:48px;padding:12px 22px;border-radius:999px;border:1.5px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .btn:hover{background:var(--ink);color:var(--paper)}
 .btn.primary{background:var(--ink);color:var(--paper)}
-.btn.primary:hover{background:var(--rose);border-color:var(--rose);color:#fff}
+.btn.primary:hover{background:var(--rose);border-color:var(--rose);color:var(--btnOnAccent)}
 .crumbs{font-size:15px;margin:4px 0 0}
 .crumbs a{font-weight:600}
 .head{padding:18px 0 34px;max-width:820px}
@@ -136,7 +140,7 @@ aside.side{position:sticky;top:20px;display:grid;gap:18px}
 .mini .btn{width:100%}
 .mini .facts{margin-top:12px;font-size:14px}
 .glist{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.glist a{display:block;padding:9px 12px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15.5px;line-height:1.35}
+.glist a{display:flex;align-items:center;min-height:44px;padding:9px 12px;border-radius:10px;text-decoration:none;font-weight:600;font-size:15.5px;line-height:1.35}
 .glist a:hover{background:var(--card);color:var(--ink)}
 .glist a[aria-current]{background:var(--card);border-left:4px solid var(--gold)}
 .glist-h{font:600 18px/1.2 var(--display);margin:0 0 6px 12px}
@@ -150,7 +154,7 @@ footer{margin-top:60px;padding:30px 0 56px;border-top:1.5px solid var(--line);fo
 footer p{margin:0;max-width:44em}
 @media print{
   body{background:#fff;color:#000;font:12pt/1.5 Georgia,serif}
-  .top,aside.side,.plan,.cta,footer,.more{display:none !important}
+  .skip-link,.top,aside.side,.plan,.cta,footer,.more{display:none !important}
   .layout{display:block;border:0;padding:0}
   .film{background:#fff;border:1px solid #000;padding:8px}.film::before,.film::after{display:none}
   .pcard{border:1px solid #000;break-inside:avoid}
@@ -172,6 +176,7 @@ footer p{margin:0;max-width:44em}
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 <div class="wrap">
   <nav class="top" aria-label="Site">
     <a class="brand" href="https://samsbench.com/family-formals/?via=guide-photographers"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="17" r="9.5" fill="none" stroke="var(--rose)" stroke-width="3"/><circle cx="21" cy="17" r="9.5" fill="none" stroke="var(--gold)" stroke-width="3"/></svg> Family Formals</a>
@@ -183,7 +188,7 @@ footer p{margin:0;max-width:44em}
     <div class="cta"><a class="btn primary" href="https://samsbench.com/family-formals/?via=guide-photographers">Plan my family photos</a><p class="facts"><span>Free</span><span>No sign-up</span><span>Works on a phone</span></p></div>
   </header>
   <div class="layout">
-  <article class="doc">
+  <main id="main"><article class="doc">
 
 <h2>The problem with "list your family groups"</h2>
 <p>Most questionnaires have a box that says "please list the family groupings you'd like". What comes back is a paragraph: "my side, then his side, both parents, grandma if she's up to it, and my dad and stepmom separately from my mom." You turn that into a shot list the night before, guess at the order, and on the day you read names off a phone while somebody's uncle asks if he's needed.</p>
@@ -240,7 +245,7 @@ footer p{margin:0;max-width:44em}
 
 <h2 id="faq">Questions</h2><div class="faq"><div><h3>What should a wedding family photo questionnaire ask?</h3><p>Every relative on each side by name and how they're related, who needs to go first, who shouldn't stand together, and any extra groups. Also ask who will call names on each side, mobility needs, recently lost relatives, hard-to-pronounce names and the rain location.</p></div><div><h3>Do couples need an account to fill it in?</h3><p>No. They open the link, type in their family and press "Send to your photographer". The finished list travels inside the link they send you; nothing is uploaded.</p></div><div><h3>Can I change the couple&#x27;s list after they send it?</h3><p>Yes. When you open their link you get the same editable list: untick photos, add your own, move photos up or down, or let the planner re-order them, then set your start time and pace.</p></div><div><h3>What does Pro cost?</h3><p>The first month is free, then $5 a month. Cancel any time. Pro adds your studio name and logo to the printed cards, a blank link with your studio name for each couple, and saved weddings. Everything else is free.</p></div></div>
 <h2>Keep reading</h2><ul class="more"><li><a href="../family-photo-wrangler/"><b>Who calls names (the wrangler)</b><span>Who to pick, what card to hand them, and what they say.</span></a></li><li><a href="../divorced-parents-wedding-photos/"><b>Divorced parents in family photos</b><span>One photo with each parent, and an order where they never share a frame.</span></a></li><li><a href="../how-long-do-wedding-family-photos-take/"><b>How long family photos take</b><span>Minutes per photo, and four worked families from 14 to 38 minutes.</span></a></li></ul>
-  </article>
+  </article></main>
   <aside class="side">
     <div class="mini">
       <h2>Your family, in order</h2>

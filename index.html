@@ -60,7 +60,6 @@ a{color:var(--ink);text-underline-offset:3px}
 .toplink:hover{background:var(--ink);color:var(--paper)}
 .brand,.toplink,.tag button{white-space:nowrap}
 @media (max-width:420px){.brand{font-size:18px;gap:8px}.toplink{font-size:14px;padding:8px 13px}}
-.tag{flex-wrap:wrap}
 
 /* hero */
 .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;padding:28px 0 56px}
@@ -124,7 +123,7 @@ h2{font:600 clamp(28px,3.4vw,38px)/1.1 var(--display);letter-spacing:-.02em;marg
 .side.b .add{background:var(--slate);border-color:var(--slate);color:var(--btnOnAccent)}
 .side .add:hover{filter:brightness(1.08)}
 .tags{list-style:none;padding:0;margin:16px 0 0;display:flex;flex-direction:column;gap:8px}
-.tag{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:10px;background:var(--roseSoft);border-left:4px solid var(--rose)}
+.tag{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-radius:10px;background:var(--roseSoft);border-left:4px solid var(--rose)}
 .side.b .tag{background:var(--slateSoft);border-left-color:var(--slate)}
 .tag .who{flex:1 1 auto;min-width:0}
 .tag .who b{display:block;font-weight:600}
@@ -550,7 +549,7 @@ function track(name, tries){
   try{
     if(!tries && SRC && FUNNEL_EV[name]) track(name + '.' + SRC);
     if(!tries && window.whop && WHOP_EV[name]){ try{ window.whop.track(WHOP_EV[name][0], WHOP_EV[name][1]); }catch(e){} }   // Whop Pixel, once per call
-    GCQ.push(name); gcPump();
+    if(GCQ.length < 200){ GCQ.push(name); gcPump(); }
   }catch(e){}
 }
 /* ---------- unified funnel (marketing/FUNNEL_STANDARD.md, 12-06): extra u-* events next to the ones above, each once per tab;
@@ -902,7 +901,9 @@ function readHash(){
 
 /* ---------- render ---------- */
 function $(id){ return document.getElementById(id); }
-function say(t){ $('live').textContent = ''; setTimeout(function(){ $('live').textContent = t; }, 30); }
+function say(t){ $('live').textContent = ''; clearTimeout(say.t); say.t = setTimeout(function(){ $('live').textContent = t; }, 30); }
+function safeLogo(u){ return typeof u === 'string' && /^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : ''; }
+function localDate(){ var n = new Date(); return n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2); }
 
 /* People drawn as a row of figures: one side on the left, the couple in the middle, the other side on the right. */
 function figList(f){
@@ -1060,8 +1061,8 @@ function renderSheet(){
     $('releaseBox').hidden = true;
     $('releaseList').innerHTML = '';
   }
-  var brand = '';
-  if(isPro() && (PRO.logo || PRO.studio)) brand = '<div style="display:flex;align-items:center;gap:12px;margin:0 0 8px">' + (PRO.logo ? '<img src="'+PRO.logo+'" alt="" style="max-height:60px;max-width:200px">' : '') + (PRO.studio ? '<b style="font-size:14pt">'+esc(PRO.studio)+'</b>' : '') + '</div>';
+  var brand = '', logoUrl = safeLogo(PRO.logo);
+  if(isPro() && (logoUrl || PRO.studio)) brand = '<div style="display:flex;align-items:center;gap:12px;margin:0 0 8px">' + (logoUrl ? '<img src="'+logoUrl+'" alt="" style="max-height:60px;max-width:200px">' : '') + (PRO.studio ? '<b style="font-size:14pt">'+esc(PRO.studio)+'</b>' : '') + '</div>';
   $('printSheet').innerHTML = brand + '<p style="font-size:20pt;font-weight:700;margin:0 0 6px">Family photos · '+esc(nameA())+' &amp; '+esc(nameB())+'</p>'
     + '<p style="margin:0 0 10px">'+rows.length+' photos · start '+clock(0)+' · done about '+clock(rows.length)+'</p>'
     + rows.map(function(r){
@@ -1104,8 +1105,8 @@ function renderEx(){
   exSeen();
 }
 /* example-seen (added 12-19, 'example' is unchanged): the summary of the example was on screen, once per tab */
-var EX_SEEN = false, SUM_VIS = false;
-function exSeen(){ if(!EX_SEEN && SUM_VIS && isEx()){ EX_SEEN = true; track('example-seen'); } }
+var EX_SEEN = false, SUM_VIS = false, sumObs = null;
+function exSeen(){ if(!EX_SEEN && SUM_VIS && isEx()){ EX_SEEN = true; track('example-seen'); if(sumObs){ sumObs.disconnect(); sumObs = null; } } }
 
 function renderPro(){
   var h = '', w = getWeddings();
@@ -1126,7 +1127,7 @@ function renderPro(){
       + '</p>'
       + '<div class="row"><div><label for="studioIn">Studio name</label><input type="text" id="studioIn" value="'+esc(PRO.studio)+'" autocomplete="off"></div>'
       + '<div><label for="logoIn">Logo for the printed cards</label><input type="file" id="logoIn" accept="image/*"></div></div>'
-      + (PRO.logo ? '<p class="studio-row"><img src="'+PRO.logo+'" alt="Your logo"><button type="button" class="small" id="btnLogoDel">Remove logo</button></p>' : '')
+      + (safeLogo(PRO.logo) ? '<p class="studio-row"><img src="'+safeLogo(PRO.logo)+'" alt="Your logo"><button type="button" class="small" id="btnLogoDel">Remove logo</button></p>' : '')
       + '<div class="after" style="margin-top:16px"><button type="button" class="primary" id="btnClientLink">Copy a blank link for your couple</button><button type="button" id="btnSaveW">Save this wedding</button><button type="button" id="btnNewW">New wedding</button></div>'
       + '<p class="note" id="proNote" aria-live="polite"></p>';
   }
@@ -1372,7 +1373,7 @@ document.addEventListener('click', function(e){
   }
   if(t.id==='btnSaveW'){
     var w = getWeddings(), title = (S.a||S.b) ? (nameA()+' & '+nameB()) : 'Untitled wedding';
-    var data = JSON.parse(packState()), d = new Date().toISOString().slice(0,10);
+    var data = JSON.parse(packState()), d = localDate();
     /* S.wid = the saved wedding this one was opened from or saved as. Two couples with the same names, or two without names, stay two weddings. */
     var idx = -1; w.forEach(function(x,i){ if(S.wid && x.id === S.wid) idx = i; });
     var named = idx < 0 && title !== 'Untitled wedding';
@@ -1388,7 +1389,7 @@ document.addEventListener('click', function(e){
   if(t.id==='btnNewW'){ if(unsaved() && !confirm('Start a new wedding? Your changes to ' + coupleNow() + ' are not saved and will be lost. (Cancel, then press "Save this wedding" to keep them.)')) return; DONE = {}; S = blank(); save(); renderAll(); return; }
   if(t.dataset.openw){ var x = getWeddings()[+t.dataset.openw]; if(x){
     if(unsaved() && !confirm('Open ' + x.title + '? Your changes to ' + coupleNow() + ' are not saved and will be lost.' + (isPro() ? ' (Cancel, then press "Save this wedding" to keep them.)' : ' (Cancel, then press "Copy share link" to keep them.)'))) return;
-    adopt(x.data); S.studio = ''; S.wid = x.id || ''; if(!x.id){ var wl = getWeddings(), xo = wl[+t.dataset.openw]; if(xo && xo.title === x.title){ xo.id = S.wid = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); setWeddings(wl); } }
+    adopt(x.data); DONE = {}; S.studio = ''; S.wid = x.id || ''; if(!x.id){ var wl = getWeddings(), xo = wl[+t.dataset.openw]; if(xo && xo.title === x.title){ xo.id = S.wid = 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); setWeddings(wl); } }
     save(); renderAll(); say('Opened '+x.title); window.scrollTo(0,0); } return; }
   if(t.dataset.delw){ var ww = getWeddings(), y = ww[+t.dataset.delw]; if(y && confirm('Delete '+y.title+'?')){ ww.splice(+t.dataset.delw,1); setWeddings(ww); renderPro(); } return; }
 });
@@ -1397,16 +1398,21 @@ document.addEventListener('input', function(e){
 });
 document.addEventListener('change', function(e){
   if(e.target.id==='logoIn' && e.target.files && e.target.files[0]){
-    var f = e.target.files[0], rd = new FileReader();
+    var inputEl = e.target, f = inputEl.files[0], rd = new FileReader();
+    inputEl.value = '';
     rd.onerror = function(){ var pn = $('proNote'); if(pn) pn.textContent = 'Could not read that image file. Try a PNG or JPG logo.'; };
     rd.onload = function(){
       var img = new Image();
       img.onerror = function(){ var pn = $('proNote'); if(pn) pn.textContent = 'That file could not be loaded as an image. Try a PNG or JPG logo.'; };
       img.onload = function(){
+        if(!img.width || !img.height){ var pn = $('proNote'); if(pn) pn.textContent = 'That image has no size. Try a PNG or JPG logo.'; return; }
         var sc = Math.min(1, 400/Math.max(img.width, img.height)), c = document.createElement('canvas');
-        c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
+        c.width = Math.max(1, Math.round(img.width*sc)); c.height = Math.max(1, Math.round(img.height*sc));
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        freshPro(); PRO.logo = c.toDataURL('image/png'); savePro(); renderAll();
+        var url = c.toDataURL('image/png');
+        c.width = 0; c.height = 0;
+        freshPro(); PRO.logo = url; savePro(); renderAll();
+        if(!PRO_KEPT){ var pn2 = $('proNote'); if(pn2) pn2.textContent = 'Logo loaded for this session, but browser storage is full so it may not stay after reload. Try a smaller image.'; }
       };
       img.src = rd.result;
     };
@@ -1430,7 +1436,7 @@ function tabSync(o){
     return n ? (p ? path(p) + ' ' : '') + s : '';
   }
   function hold(b, v){ if(el0 !== b){ el0 = b; v0 = v; } }
-  function changed(){ pending = true; var b = box(); if(b) hold(b, inEl === b && Date.now() - inAt < 1500 ? null : b.value); if(!b || document.hidden) apply(); }
+  function changed(){ pending = true; if(inEl && !inEl.isConnected) inEl = null; var b = box(); if(b) hold(b, inEl === b && Date.now() - inAt < 1500 ? null : b.value); if(!b || document.hidden) apply(); }
   function apply(){
     if(taking || !pending) return;
     pending = false; taking = true;
@@ -1438,7 +1444,7 @@ function tabSync(o){
     var p0 = e0 ? path(e0) : '', v1 = e0 ? e0.value : '', typed = e0 && v1 !== was && !(o.keep && e0.matches(o.keep));
     var row = e0 && (!e0.id || /\d$/.test(e0.id) || Object.keys(e0.dataset).length > 0);
     var kept = o.keep ? Array.prototype.map.call(document.querySelectorAll(o.keep), function(e){ return [path(e), e.type === 'checkbox' ? e.checked : e.value]; }) : [];
-    el0 = v0 = null;
+    el0 = v0 = inEl = null;
     try{ cur = [a.selectionStart, a.selectionEnd]; }catch(e){}
     if(ap) a.blur();
     o.take(); seen = get();
@@ -1457,10 +1463,11 @@ function tabSync(o){
   window.addEventListener('focus', look); window.addEventListener('pageshow', look);   // a tab that was asleep may have missed the event
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) look(); else apply(); });
   window.addEventListener('pagehide', apply);
-  document.addEventListener('input', function(e){ inEl = e.target; inAt = Date.now(); }, true);
+  var inT = 0;
+  document.addEventListener('input', function(e){ inEl = e.target; inAt = Date.now(); clearTimeout(inT); inT = setTimeout(function(){ inEl = null; }, 2000); }, true);
   document.addEventListener('pointerdown', function(){ down = true; }, true);
   ['pointerup', 'pointercancel'].forEach(function(t){ document.addEventListener(t, function(){ down = false; if(document.activeElement !== el0) setTimeout(apply, 0); }, true); });
-  document.addEventListener('focusout', function(){ if(pending) setTimeout(function(){ if(!down) apply(); }, 0); });
+  document.addEventListener('focusout', function(){ if(inEl && !inEl.isConnected) inEl = null; if(pending) setTimeout(function(){ if(!down) apply(); }, 0); });
   document.addEventListener('click', function(e){ if(pending && e.target !== el0) apply(); }, true);   // a button works on the newest data
   document.addEventListener('change', function(){ if(pending) setTimeout(apply, 0); }, true);
   return {
@@ -1491,8 +1498,8 @@ SYNC = tabSync({key: KEY, also: ['ffp.pro', 'ffp.weddings'], keep: '#nm_a,#nm_b,
     }, function(){ freshPro(); if(PRO.kind === 'year' && Date.now() - (PRO.checked || 0) > 44 * DAY){ PRO.key = ''; savePro(); renderAll(); } });
   }
 })();
-try{ new IntersectionObserver(function(es){ SUM_VIS = es[es.length - 1].isIntersecting; exSeen(); }, {threshold: 0.5}).observe($('summary')); }catch(e){}
-if(GC_CODE){ var gs = document.createElement('script'); gs.async = true; gs.src = '//gc.zgo.at/count.js'; gs.setAttribute('data-goatcounter', 'https://'+GC_CODE+'.goatcounter.com/count'); document.head.appendChild(gs); }
+try{ sumObs = new IntersectionObserver(function(es){ SUM_VIS = es[es.length - 1].isIntersecting; exSeen(); }, {threshold: 0.5}); sumObs.observe($('summary')); }catch(e){}
+if(GC_CODE){ var gs = document.createElement('script'); gs.async = true; gs.src = '//gc.zgo.at/count.js'; gs.setAttribute('data-goatcounter', 'https://'+GC_CODE+'.goatcounter.com/count'); gs.onload = function(){ GC_WAIT = 0; gcPump(); }; document.head.appendChild(gs); }
 (function(){
   var q = new URLSearchParams(location.search);
   /* GoatCounter keeps the path without its query, so each source code is also counted as an event: via-<code>, aff-<username>. */
@@ -1527,7 +1534,7 @@ readHash().then(function(o){
       if(!S.shots.length && S.people.length) rebuild();
       renderAll(); return;
     }
-    adopt(o); S.wid = ''; save();
+    adopt(o); DONE = {}; S.wid = ''; save();
     history.replaceState(null,'',location.href.split('#')[0]);
     if(!S.shots.length && S.people.length) rebuild();
     var n = $('loadedNote');
